@@ -1,8 +1,9 @@
 import Phaser from "phaser";
+import { SceneKeys } from "../game/SceneKeys";
 
 export class FieldScene extends Phaser.Scene {
   constructor() {
-    super("FieldScene");
+    super(SceneKeys.Field);
   }
 
   create(): void {
@@ -39,7 +40,7 @@ export class FieldScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.input.keyboard?.once("keydown-ESC", () => {
-      this.scene.start("TitleScene");
+      this.scene.start(SceneKeys.Title);
     });
   }
 }

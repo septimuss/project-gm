@@ -1,8 +1,9 @@
 import Phaser from "phaser";
+import { SceneKeys } from "../game/SceneKeys";
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
-    super("TitleScene");
+    super(SceneKeys.Title);
   }
 
   create(): void {
@@ -31,7 +32,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.input.keyboard?.once("keydown-ENTER", () => {
-      this.scene.start("FieldScene");
+      this.scene.start(SceneKeys.Field);
     });
   }
 }

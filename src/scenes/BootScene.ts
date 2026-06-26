@@ -1,11 +1,12 @@
 import Phaser from "phaser";
+import { SceneKeys } from "../game/SceneKeys";
 
 export class BootScene extends Phaser.Scene {
   constructor() {
-    super("BootScene");
+    super(SceneKeys.Boot);
   }
 
   create(): void {
-    this.scene.start("PreloadScene");
+    this.scene.start(SceneKeys.Preload);
   }
 }
