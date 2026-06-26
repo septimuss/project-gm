@@ -102,6 +102,8 @@ interface MonsterData {
 
 Monster and boss data share the same shape for the initial vertical slice.
 
+Chapter 1 sample monster and boss data currently lives in `src/data/chapter1/monsters.ts` as a typed TypeScript module.
+
 ## Skill Data
 
 `SkillData` lives in `src/data/types/SkillData.ts`.
@@ -129,10 +131,13 @@ interface SkillData {
 
 `power` is data only. It does not imply a damage formula yet.
 
+Chapter 1 sample skill data currently lives in `src/data/chapter1/skills.ts` as a typed TypeScript module.
+
 ## Current Exclusions
 
 - Damage calculation
 - Turn order calculation
 - Battle resolution
 - Save data
+- Data loader
 - Phaser scene integration
