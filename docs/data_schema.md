@@ -133,6 +133,23 @@ interface SkillData {
 
 Chapter 1 sample skill data currently lives in `src/data/chapter1/skills.ts` as a typed TypeScript module.
 
+## Data Access
+
+Chapter 1 data is re-exported from `src/data/chapter1/index.ts`.
+
+`src/data/DataRegistry.ts` exposes lookup helpers:
+
+```ts
+getSkillData(id);
+requireSkillData(id);
+getMonsterData(id);
+requireMonsterData(id);
+```
+
+The `get` helpers return `undefined` when data is missing. The `require` helpers throw a clear `Error` when required data is missing.
+
+`src/data/validateData.ts` exposes `validateChapter1Data()`, which returns a list of validation errors. The current checks cover duplicate skill IDs, duplicate monster IDs, monster skill references, monster AI skill references, and AI rate totals.
+
 ## Current Exclusions
 
 - Damage calculation
