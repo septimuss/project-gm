@@ -70,6 +70,8 @@ interface BattleActor {
 
 This is runtime battle state for an actor. `dataId` can point back to monster or boss data when the actor is data-driven.
 
+`src/core/battle/BattleActorFactory.ts` creates runtime `BattleActor` objects from static data and explicit actor input. It copies stats and skill IDs, initializes current HP/SP from max values, and assigns actor kind for monsters, bosses, players, and summons without applying battle formulas.
+
 ## Monster Data
 
 `MonsterData` lives in `src/data/types/MonsterData.ts`.
