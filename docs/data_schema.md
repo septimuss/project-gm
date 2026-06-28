@@ -2,7 +2,7 @@
 
 This document defines the first TypeScript data model skeleton for project-gm.
 
-The initial model is intentionally limited to typed IDs, battle actor state, battle stats, monster data, and skill data. Battle formulas, damage calculation, scene behavior, and UI are not part of this schema pass.
+The initial model is intentionally limited to typed IDs, battle actor state, battle stats, monster data, skill data, deterministic battle formulas, and one-action battle resolution. Scene behavior and UI are not part of this schema pass.
 
 ## ID Naming Rules
 
@@ -73,6 +73,8 @@ This is runtime battle state for an actor. `dataId` can point back to monster or
 `src/core/battle/BattleActorFactory.ts` creates runtime `BattleActor` objects from static data and explicit actor input. It copies stats and skill IDs, initializes current HP/SP from max values, and assigns actor kind for monsters, bosses, players, and summons without applying battle formulas.
 
 `src/core/battle/BattleFormula.ts` contains pure, deterministic battle formula helpers for hit chance, critical chance, physical damage, and turn order. Random rolls are passed in by callers; the formula helpers do not generate random numbers or update actor state.
+
+`src/core/battle/BattleResolver.ts` resolves one deterministic battle action from an attacker, defender, skill, and caller-provided rolls. It returns before/after actor snapshots, hit and critical data, damage, and readable messages without mutating the input actors.
 
 ## Monster Data
 
@@ -157,7 +159,7 @@ The `get` helpers return `undefined` when data is missing. The `require` helpers
 ## Current Exclusions
 
 - Battle formula scene integration
-- Battle resolution
+- Full battle resolution flow
 - Save data
 - Data loader
 - Phaser scene integration
