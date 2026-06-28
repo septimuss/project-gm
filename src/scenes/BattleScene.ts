@@ -1,5 +1,8 @@
 import Phaser from "phaser";
-import { createMonsterBattleActor } from "../core/battle/BattleActorFactory";
+import {
+  createMonsterBattleActor,
+  createPlayerBattleActor,
+} from "../core/battle/BattleActorFactory";
 import { resolveBattleAction } from "../core/battle/BattleResolver";
 import {
   advanceTurn,
@@ -7,24 +10,40 @@ import {
   createBattleState,
   getActiveActor,
   getActorById,
+  getBattleResult,
+  getLivingAllies,
+  getLivingEnemies,
+  isActorDefeated,
   type BattleState,
 } from "../core/battle/BattleState";
-import { requireMonsterData, requireSkillData } from "../data/DataRegistry";
+import { createRandomBattleRolls } from "../core/battle/BattleRolls";
+import {
+  requireMonsterData,
+  requirePlayerData,
+  requireSkillData,
+} from "../data/DataRegistry";
 import type { SkillData } from "../data/types/SkillData";
 import { validateChapter1Data } from "../data/validateData";
 import { SceneKeys } from "../game/SceneKeys";
+
+type BattleCommand = "Attack" | "Skill" | "Escape";
+
+const PLAYER_COMMANDS: BattleCommand[] = ["Attack", "Skill", "Escape"];
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
   private battleText?: Phaser.GameObjects.Text;
   private attackSkill?: SkillData;
   private guardBreakSkill?: SkillData;
+  private selectedCommandIndex = 0;
 
   constructor() {
     super(SceneKeys.Battle);
   }
 
   create(): void {
+    this.clearBattleInputHandlers();
+    this.selectedCommandIndex = 0;
     const validationErrors = validateChapter1Data();
 
     if (validationErrors.length > 0) {
@@ -39,15 +58,31 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const slime = createMonsterBattleActor(requireMonsterData("MON_01"));
+    const playerData = requirePlayerData("PLAYER_01");
+    const player = createPlayerBattleActor({
+      id: playerData.id,
+      name: playerData.name,
+      level: playerData.level,
+      stats: playerData.stats,
+      skillIds: playerData.skillIds,
+    });
     const goblin = createMonsterBattleActor(requireMonsterData("MON_02"));
     this.attackSkill = requireSkillData("S_00");
     this.guardBreakSkill = requireSkillData("S_01");
-    this.battleState = createBattleState([slime, goblin]);
+    this.battleState = createBattleState([player, goblin]);
 
     this.redrawBattleText();
     this.input.keyboard?.on("keydown-SPACE", () => {
-      this.resolveNextAction();
+      this.resolveEnemyTurn();
+    });
+    this.input.keyboard?.on("keydown-UP", () => {
+      this.moveCommandSelection(-1);
+    });
+    this.input.keyboard?.on("keydown-DOWN", () => {
+      this.moveCommandSelection(1);
+    });
+    this.input.keyboard?.on("keydown-ENTER", () => {
+      this.confirmCommand();
     });
     this.bindReturnToField();
   }
@@ -63,8 +98,67 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
-  private resolveNextAction(): void {
+  private moveCommandSelection(direction: number): void {
+    if (!this.isCommandMenuActive()) {
+      return;
+    }
+
+    this.selectedCommandIndex =
+      (this.selectedCommandIndex + direction + PLAYER_COMMANDS.length) %
+      PLAYER_COMMANDS.length;
+    this.redrawBattleText();
+  }
+
+  private confirmCommand(): void {
+    if (!this.isCommandMenuActive()) {
+      return;
+    }
+
+    const command = PLAYER_COMMANDS[this.selectedCommandIndex];
+
+    if (command === "Escape") {
+      this.scene.start(SceneKeys.Field);
+      return;
+    }
+
+    this.resolvePlayerCommand(command);
+  }
+
+  private resolvePlayerCommand(command: BattleCommand): void {
     if (!this.battleState || !this.attackSkill || !this.guardBreakSkill) {
+      return;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+    const defender = getLivingEnemies(this.battleState)[0];
+
+    if (!activeActor || !defender || command === "Escape") {
+      return;
+    }
+
+    const rolls = createRandomBattleRolls();
+    const result = resolveBattleAction({
+      attacker: activeActor,
+      defender,
+      skill: command === "Skill" ? this.guardBreakSkill : this.attackSkill,
+      hitRoll: rolls.hitRoll,
+      criticalRoll: rolls.criticalRoll,
+      damageRoll: rolls.damageRoll,
+    });
+
+    this.battleState = advanceTurn(
+      applyBattleActionResult(this.battleState, result),
+    );
+    this.selectedCommandIndex = 0;
+    this.redrawBattleText();
+  }
+
+  private resolveEnemyTurn(): void {
+    if (!this.battleState || !this.guardBreakSkill) {
+      return;
+    }
+
+    if (getBattleResult(this.battleState) !== "in_progress") {
       return;
     }
 
@@ -74,23 +168,30 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const isGoblinTurn = activeActor.id === "MON_02";
-    const defender = getActorById(
-      this.battleState,
-      isGoblinTurn ? "MON_01" : "MON_02",
-    );
+    if (isActorDefeated(activeActor)) {
+      this.battleState = advanceTurn(this.battleState);
+      this.redrawBattleText();
+      return;
+    }
+
+    if (activeActor.kind !== "monster" && activeActor.kind !== "boss") {
+      return;
+    }
+
+    const defender = getLivingAllies(this.battleState)[0];
 
     if (!defender) {
       return;
     }
 
+    const rolls = createRandomBattleRolls();
     const result = resolveBattleAction({
       attacker: activeActor,
       defender,
-      skill: isGoblinTurn ? this.guardBreakSkill : this.attackSkill,
-      hitRoll: isGoblinTurn ? 30 : 40,
-      criticalRoll: isGoblinTurn ? 80 : 90,
-      damageRoll: 50,
+      skill: this.guardBreakSkill,
+      hitRoll: rolls.hitRoll,
+      criticalRoll: rolls.criticalRoll,
+      damageRoll: rolls.damageRoll,
     });
 
     this.battleState = advanceTurn(
@@ -99,30 +200,72 @@ export class BattleScene extends Phaser.Scene {
     this.redrawBattleText();
   }
 
+  private isCommandMenuActive(): boolean {
+    if (!this.battleState) {
+      return false;
+    }
+
+    if (getBattleResult(this.battleState) !== "in_progress") {
+      return false;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+
+    return activeActor?.kind === "player";
+  }
+
   private redrawBattleText(): void {
     if (!this.battleState) {
       return;
     }
 
-    const slime = getActorById(this.battleState, "MON_01");
+    const player = getActorById(this.battleState, "PLAYER_01");
     const goblin = getActorById(this.battleState, "MON_02");
+    const battleResult = getBattleResult(this.battleState);
     const activeActor = getActiveActor(this.battleState);
     const recentMessages = this.battleState.messages.slice(-6);
+    const commandMenu = this.isCommandMenuActive()
+      ? [
+          "Commands:",
+          ...PLAYER_COMMANDS.map((command, index) =>
+            index === this.selectedCommandIndex ? `> ${command}` : `  ${command}`,
+          ),
+          "",
+          "UP/DOWN select, ENTER confirm",
+        ]
+      : [];
+    const resultMessage =
+      battleResult === "victory"
+        ? "Victory!"
+        : battleResult === "defeat"
+          ? "Defeat..."
+          : "In progress";
 
     this.addBattleText([
       "Battle Test",
       "",
-      slime ? `Slime HP: ${slime.currentHp}/${slime.stats.maxHp}` : "Slime HP: ?",
+      `Battle result: ${resultMessage}`,
+      "",
+      player
+        ? `${player.name} HP: ${player.currentHp}/${player.stats.maxHp}`
+        : "Test Hero HP: ?",
       goblin
         ? `Goblin HP: ${goblin.currentHp}/${goblin.stats.maxHp}`
         : "Goblin HP: ?",
       "",
-      `Current turn: ${activeActor?.name ?? "None"}`,
+      `Current turn: ${
+        battleResult === "in_progress" ? (activeActor?.name ?? "None") : "None"
+      }`,
       "",
       "Recent messages:",
       ...(recentMessages.length > 0 ? recentMessages : ["No actions yet."]),
       "",
-      "Press SPACE to resolve next action",
+      ...commandMenu,
+      battleResult === "in_progress"
+        ? this.isCommandMenuActive()
+          ? "Choose a command"
+          : "Press SPACE to resolve enemy action"
+        : "Battle ended",
       "Press ESC to return field",
     ]);
   }
@@ -131,5 +274,13 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.once("keydown-ESC", () => {
       this.scene.start(SceneKeys.Field);
     });
+  }
+
+  private clearBattleInputHandlers(): void {
+    this.input.keyboard?.removeAllListeners("keydown-SPACE");
+    this.input.keyboard?.removeAllListeners("keydown-UP");
+    this.input.keyboard?.removeAllListeners("keydown-DOWN");
+    this.input.keyboard?.removeAllListeners("keydown-ENTER");
+    this.input.keyboard?.removeAllListeners("keydown-ESC");
   }
 }

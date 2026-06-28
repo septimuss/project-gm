@@ -1,7 +1,8 @@
-import { chapter1Monsters, chapter1Skills } from "./chapter1";
+import { chapter1Monsters, chapter1Player, chapter1Skills } from "./chapter1";
 import type { MonsterData, MonsterDataId } from "./types/MonsterData";
+import type { PlayerData } from "./types/PlayerData";
 import type { SkillData } from "./types/SkillData";
-import type { SkillId } from "./types/ids";
+import type { PlayerId, SkillId } from "./types/ids";
 
 const skillDataById = new Map<SkillId, SkillData>(
   chapter1Skills.map((skill) => [skill.id, skill]),
@@ -10,6 +11,10 @@ const skillDataById = new Map<SkillId, SkillData>(
 const monsterDataById = new Map<MonsterDataId, MonsterData>(
   chapter1Monsters.map((monster) => [monster.id, monster]),
 );
+
+const playerDataById = new Map<PlayerId, PlayerData>([
+  [chapter1Player.id, chapter1Player],
+]);
 
 export function getSkillData(id: SkillId): SkillData | undefined {
   return skillDataById.get(id);
@@ -37,4 +42,18 @@ export function requireMonsterData(id: MonsterDataId): MonsterData {
   }
 
   return monster;
+}
+
+export function getPlayerData(id: PlayerId): PlayerData | undefined {
+  return playerDataById.get(id);
+}
+
+export function requirePlayerData(id: PlayerId): PlayerData {
+  const player = getPlayerData(id);
+
+  if (!player) {
+    throw new Error(`Missing player data for id: ${id}`);
+  }
+
+  return player;
 }

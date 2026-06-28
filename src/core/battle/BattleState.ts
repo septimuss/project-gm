@@ -2,6 +2,8 @@ import type { BattleActor } from "./BattleActor";
 import type { BattleActionResult } from "./BattleResolver";
 import { calculateTurnOrder } from "./BattleFormula";
 
+export type BattleResult = "in_progress" | "victory" | "defeat";
+
 export interface BattleState {
   actors: BattleActor[];
   turnOrderActorIds: string[];
@@ -33,7 +35,48 @@ export function getActorById(
   state: BattleState,
   actorId: string,
 ): BattleActor | undefined {
-  return state.actors.find((actor) => actor.id === actorId);
+  const actor = state.actors.find((entry) => entry.id === actorId);
+
+  return actor ? cloneBattleActor(actor) : undefined;
+}
+
+export function isActorDefeated(actor: BattleActor): boolean {
+  return actor.currentHp <= 0;
+}
+
+export function getBattleResult(state: BattleState): BattleResult {
+  const allies = getLivingAllies(state);
+  const enemies = getLivingEnemies(state);
+  const hasAllies = state.actors.some(isAlly);
+  const hasEnemies = state.actors.some(isEnemy);
+
+  if (hasEnemies && enemies.length === 0) {
+    return "victory";
+  }
+
+  if (hasAllies && allies.length === 0) {
+    return "defeat";
+  }
+
+  return "in_progress";
+}
+
+export function getLivingActors(state: BattleState): BattleActor[] {
+  return state.actors
+    .filter((actor) => !isActorDefeated(actor))
+    .map(cloneBattleActor);
+}
+
+export function getLivingEnemies(state: BattleState): BattleActor[] {
+  return state.actors
+    .filter((actor) => isEnemy(actor) && !isActorDefeated(actor))
+    .map(cloneBattleActor);
+}
+
+export function getLivingAllies(state: BattleState): BattleActor[] {
+  return state.actors
+    .filter((actor) => isAlly(actor) && !isActorDefeated(actor))
+    .map(cloneBattleActor);
 }
 
 export function applyBattleActionResult(
@@ -52,18 +95,36 @@ export function applyBattleActionResult(
 }
 
 export function advanceTurn(state: BattleState): BattleState {
-  if (state.turnOrderActorIds.length === 0) {
-    return {
-      ...state,
-      actors: state.actors.map(cloneBattleActor),
-      messages: [...state.messages],
-    };
+  const battleResult = getBattleResult(state);
+  const turnOrderLength = state.turnOrderActorIds.length;
+
+  if (battleResult !== "in_progress" || turnOrderLength === 0) {
+    return cloneBattleState(state);
   }
 
+  for (let offset = 1; offset <= turnOrderLength; offset += 1) {
+    const nextTurnIndex = (state.turnIndex + offset) % turnOrderLength;
+    const actorId = state.turnOrderActorIds[nextTurnIndex];
+    const actor = state.actors.find((entry) => entry.id === actorId);
+
+    if (actor && !isActorDefeated(actor)) {
+      return {
+        ...state,
+        actors: state.actors.map(cloneBattleActor),
+        turnIndex: nextTurnIndex,
+        messages: [...state.messages],
+      };
+    }
+  }
+
+  return cloneBattleState(state);
+}
+
+function cloneBattleState(state: BattleState): BattleState {
   return {
     ...state,
     actors: state.actors.map(cloneBattleActor),
-    turnIndex: (state.turnIndex + 1) % state.turnOrderActorIds.length,
+    turnOrderActorIds: [...state.turnOrderActorIds],
     messages: [...state.messages],
   };
 }
@@ -74,4 +135,12 @@ function cloneBattleActor(actor: BattleActor): BattleActor {
     stats: { ...actor.stats },
     skillIds: [...actor.skillIds],
   };
+}
+
+function isAlly(actor: BattleActor): boolean {
+  return actor.kind === "player" || actor.kind === "summon";
+}
+
+function isEnemy(actor: BattleActor): boolean {
+  return actor.kind === "monster" || actor.kind === "boss";
 }

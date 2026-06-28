@@ -1,5 +1,6 @@
-import { chapter1Monsters, chapter1Skills } from "./chapter1";
+import { chapter1Monsters, chapter1Player, chapter1Skills } from "./chapter1";
 import type { MonsterData } from "./types/MonsterData";
+import type { PlayerData } from "./types/PlayerData";
 import type { SkillData } from "./types/SkillData";
 import type { SkillId } from "./types/ids";
 
@@ -8,6 +9,7 @@ export function validateChapter1Data(): string[] {
   const skillIds = collectUniqueSkillIds(chapter1Skills, errors);
 
   collectUniqueMonsterIds(chapter1Monsters, errors);
+  validatePlayerSkillReferences(chapter1Player, skillIds, errors);
   validateMonsterSkillReferences(chapter1Monsters, skillIds, errors);
   validateMonsterAiPatterns(chapter1Monsters, skillIds, errors);
 
@@ -45,6 +47,18 @@ function collectUniqueMonsterIds(
     }
 
     monsterIds.add(monster.id);
+  }
+}
+
+function validatePlayerSkillReferences(
+  player: PlayerData,
+  skillIds: Set<SkillId>,
+  errors: string[],
+): void {
+  for (const skillId of player.skillIds) {
+    if (!skillIds.has(skillId)) {
+      errors.push(`${player.id} references missing skill id: ${skillId}`);
+    }
   }
 }
 

@@ -44,7 +44,7 @@ FieldScene
 
 Gameplay scenes should return to FieldScene after their task is finished.
 
-`BattleScene` currently acts as a minimal interactive turn test. It validates Chapter 1 data, creates Slime and Goblin battle actors from registry data, stores them in `BattleState`, resolves one deterministic action per SPACE press through `BattleResolver`, displays HP/current turn/recent messages with simple Phaser text, and returns to `FieldScene` on ESC. It does not implement command UI, target selection, random rolls, full battle loops, rewards, or status effects.
+`BattleScene` currently acts as a minimal interactive turn test. It validates Chapter 1 data, creates Test Hero and Goblin battle actors from registry data, stores them in `BattleState`, creates live battle rolls through `BattleRolls`, shows a temporary Attack/Skill/Escape command menu on player turns, resolves enemy turns with SPACE through deterministic `BattleResolver` logic, skips defeated actors, displays HP/current turn/battle result/recent messages with simple Phaser text, and returns to `FieldScene` on ESC. It does not implement target selection, full skill lists, item commands, persuade, summon, full battle loops, rewards, or status effects.
 
 ## Rule
 
