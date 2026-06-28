@@ -76,6 +76,8 @@ This is runtime battle state for an actor. `dataId` can point back to monster or
 
 `src/core/battle/BattleResolver.ts` resolves one deterministic battle action from an attacker, defender, skill, and caller-provided rolls. It returns before/after actor snapshots, hit and critical data, damage, and readable messages without mutating the input actors.
 
+`src/dev/battleActionSmokeTest.ts` is a development-only console smoke test that validates Chapter 1 data, creates monster battle actors from registry data, and resolves two deterministic sample actions. `src/main.ts` runs it only when `import.meta.env.DEV` is true.
+
 ## Monster Data
 
 `MonsterData` lives in `src/data/types/MonsterData.ts`.
