@@ -44,6 +44,8 @@ FieldScene
 
 Gameplay scenes should return to FieldScene after their task is finished.
 
+`BattleScene` currently acts as a minimal visible integration test. It validates Chapter 1 data, creates battle actors from registry data, resolves two deterministic actions through `BattleResolver`, displays the results with simple Phaser text, and returns to `FieldScene` on ESC. It does not implement command UI, target selection, random rolls, battle loops, rewards, or status effects.
+
 ## Rule
 
 Scenes should not own game rules.

@@ -32,7 +32,15 @@ export class FieldScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(160, 200, "Press ESC to return title", {
+      .text(160, 185, "Press B to battle test", {
+        fontFamily: "monospace",
+        fontSize: "10px",
+        color: "#ffcc66",
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(160, 205, "Press ESC to return title", {
         fontFamily: "monospace",
         fontSize: "10px",
         color: "#777777",
@@ -41,6 +49,10 @@ export class FieldScene extends Phaser.Scene {
 
     this.input.keyboard?.once("keydown-ESC", () => {
       this.scene.start(SceneKeys.Title);
+    });
+
+    this.input.keyboard?.once("keydown-B", () => {
+      this.scene.start(SceneKeys.Battle);
     });
   }
 }
