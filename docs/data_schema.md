@@ -72,6 +72,8 @@ This is runtime battle state for an actor. `dataId` can point back to monster or
 
 `src/core/battle/BattleActorFactory.ts` creates runtime `BattleActor` objects from static data and explicit actor input. It copies stats and skill IDs, initializes current HP/SP from max values, and assigns actor kind for monsters, bosses, players, and summons without applying battle formulas.
 
+`src/core/battle/BattleFormula.ts` contains pure, deterministic battle formula helpers for hit chance, critical chance, physical damage, and turn order. Random rolls are passed in by callers; the formula helpers do not generate random numbers or update actor state.
+
 ## Monster Data
 
 `MonsterData` lives in `src/data/types/MonsterData.ts`.
@@ -154,8 +156,7 @@ The `get` helpers return `undefined` when data is missing. The `require` helpers
 
 ## Current Exclusions
 
-- Damage calculation
-- Turn order calculation
+- Battle formula scene integration
 - Battle resolution
 - Save data
 - Data loader
