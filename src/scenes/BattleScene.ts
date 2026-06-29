@@ -35,13 +35,12 @@ type BattleUiPhase =
   | "battle_end";
 
 const PLAYER_COMMANDS: BattleCommand[] = ["Attack", "Skill", "Escape"];
-const SKILL_MENU_ITEMS = ["Guard Break", "Back"] as const;
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
   private battleText?: Phaser.GameObjects.Text;
   private attackSkill?: SkillData;
-  private guardBreakSkill?: SkillData;
+  private enemyActionSkill?: SkillData;
   private uiPhase: BattleUiPhase = "command";
   private selectedCommandIndex = 0;
   private selectedSkillIndex = 0;
@@ -83,7 +82,7 @@ export class BattleScene extends Phaser.Scene {
     });
     const goblin = createMonsterBattleActor(requireMonsterData("MON_02"));
     this.attackSkill = requireSkillData("S_00");
-    this.guardBreakSkill = requireSkillData("S_01");
+    this.enemyActionSkill = requireSkillData("S_01");
     this.battleState = createBattleState([player, goblin]);
     this.syncUiPhaseWithState();
 
@@ -137,12 +136,14 @@ export class BattleScene extends Phaser.Scene {
     if (this.uiPhase === "skill_select") {
       this.uiPhase = "command";
       this.pendingSkill = undefined;
+      this.selectedSkillIndex = 0;
       this.redrawBattleText();
       return;
     }
 
     if (this.uiPhase === "target_select") {
       this.uiPhase = "skill_select";
+      this.selectedTargetIndex = 0;
       this.redrawBattleText();
       return;
     }
@@ -166,9 +167,10 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const optionCount = this.getActiveActorSkills().length + 1;
+
     this.selectedSkillIndex =
-      (this.selectedSkillIndex + direction + SKILL_MENU_ITEMS.length) %
-      SKILL_MENU_ITEMS.length;
+      (this.selectedSkillIndex + direction + optionCount) % optionCount;
     this.redrawBattleText();
   }
 
@@ -203,25 +205,37 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.resolvePlayerCommand(command);
-  }
-
-  private confirmSkillSelection(): void {
-    if (!this.canAcceptPlayerInput() || !this.guardBreakSkill) {
+    if (!this.attackSkill) {
       return;
     }
 
-    const selectedSkill = SKILL_MENU_ITEMS[this.selectedSkillIndex];
+    this.resolvePlayerSkill(this.attackSkill);
+  }
 
-    if (selectedSkill === "Back") {
+  private confirmSkillSelection(): void {
+    if (!this.canAcceptPlayerInput()) {
+      return;
+    }
+
+    const skills = this.getActiveActorSkills();
+
+    if (this.selectedSkillIndex === skills.length) {
       this.uiPhase = "command";
       this.pendingSkill = undefined;
+      this.selectedSkillIndex = 0;
       this.redrawBattleText();
       return;
     }
 
-    this.pendingSkill = this.guardBreakSkill;
-    this.resolvePlayerCommand("Skill");
+    const selectedSkill = skills[this.selectedSkillIndex];
+
+    if (!selectedSkill || !this.canActiveActorUseSkill(selectedSkill)) {
+      this.redrawBattleText();
+      return;
+    }
+
+    this.pendingSkill = selectedSkill;
+    this.resolvePlayerSkill(this.pendingSkill);
   }
 
   private confirmTargetSelection(): void {
@@ -229,15 +243,15 @@ export class BattleScene extends Phaser.Scene {
     this.redrawBattleText();
   }
 
-  private resolvePlayerCommand(command: BattleCommand): void {
-    if (!this.battleState || !this.attackSkill || !this.guardBreakSkill) {
+  private resolvePlayerSkill(skill: SkillData): void {
+    if (!this.battleState) {
       return;
     }
 
     const activeActor = getActiveActor(this.battleState);
     const defender = getLivingEnemies(this.battleState)[0];
 
-    if (!activeActor || !defender || command === "Escape") {
+    if (!activeActor || !defender) {
       return;
     }
 
@@ -245,10 +259,7 @@ export class BattleScene extends Phaser.Scene {
     const result = resolveBattleAction({
       attacker: activeActor,
       defender,
-      skill:
-        command === "Skill"
-          ? (this.pendingSkill ?? this.guardBreakSkill)
-          : this.attackSkill,
+      skill,
       hitRoll: rolls.hitRoll,
       criticalRoll: rolls.criticalRoll,
       damageRoll: rolls.damageRoll,
@@ -266,7 +277,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private resolveEnemyTurn(): void {
-    if (!this.battleState || !this.guardBreakSkill) {
+    if (!this.battleState || !this.enemyActionSkill) {
       return;
     }
 
@@ -300,7 +311,7 @@ export class BattleScene extends Phaser.Scene {
     const result = resolveBattleAction({
       attacker: activeActor,
       defender,
-      skill: this.guardBreakSkill,
+      skill: this.enemyActionSkill,
       hitRoll: rolls.hitRoll,
       criticalRoll: rolls.criticalRoll,
       damageRoll: rolls.damageRoll,
@@ -325,6 +336,30 @@ export class BattleScene extends Phaser.Scene {
     const activeActor = getActiveActor(this.battleState);
 
     return activeActor?.kind === "player";
+  }
+
+  private getActiveActorSkills(): SkillData[] {
+    if (!this.battleState) {
+      return [];
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+
+    if (!activeActor) {
+      return [];
+    }
+
+    return activeActor.skillIds.map((skillId) => requireSkillData(skillId));
+  }
+
+  private canActiveActorUseSkill(skill: SkillData): boolean {
+    if (!this.battleState) {
+      return false;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+
+    return activeActor ? activeActor.currentSp >= skill.spCost : false;
   }
 
   private isCommandMenuActive(): boolean {
@@ -411,14 +446,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.uiPhase === "skill_select") {
-      return [
-        "Skills:",
-        ...SKILL_MENU_ITEMS.map((skill, index) =>
-          index === this.selectedSkillIndex ? `> ${skill}` : `  ${skill}`,
-        ),
-        "",
-        "UP/DOWN select, ENTER confirm",
-      ];
+      return this.buildSkillMenuLines();
     }
 
     if (this.uiPhase === "target_select") {
@@ -434,6 +462,25 @@ export class BattleScene extends Phaser.Scene {
     }
 
     return [];
+  }
+
+  private buildSkillMenuLines(): string[] {
+    const skills = this.getActiveActorSkills();
+
+    return [
+      "Skills:",
+      ...skills.map((skill, index) => {
+        const marker = index === this.selectedSkillIndex ? ">" : " ";
+        const unavailableText = this.canActiveActorUseSkill(skill)
+          ? ""
+          : " [Not enough SP]";
+
+        return `${marker} ${skill.name}  SP ${skill.spCost}${unavailableText}`;
+      }),
+      `${this.selectedSkillIndex === skills.length ? ">" : " "} Back`,
+      "",
+      "UP/DOWN select, ENTER confirm",
+    ];
   }
 
   private bindBattleInputHandlers(): void {
