@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { BattleActor } from "../core/battle/BattleActor";
 import {
   createMonsterBattleActor,
   createPlayerBattleActor,
@@ -27,6 +28,7 @@ import { validateChapter1Data } from "../data/validateData";
 import { SceneKeys } from "../game/SceneKeys";
 
 type BattleCommand = "Attack" | "Skill" | "Escape";
+type PendingSkillSource = "command" | "skill";
 type BattleUiPhase =
   | "command"
   | "skill_select"
@@ -46,6 +48,7 @@ export class BattleScene extends Phaser.Scene {
   private selectedSkillIndex = 0;
   private selectedTargetIndex = 0;
   private pendingSkill?: SkillData;
+  private pendingSkillSource?: PendingSkillSource;
 
   constructor() {
     super(SceneKeys.Battle);
@@ -59,6 +62,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
+    this.pendingSkillSource = undefined;
     const validationErrors = validateChapter1Data();
 
     if (validationErrors.length > 0) {
@@ -136,13 +140,16 @@ export class BattleScene extends Phaser.Scene {
     if (this.uiPhase === "skill_select") {
       this.uiPhase = "command";
       this.pendingSkill = undefined;
+      this.pendingSkillSource = undefined;
       this.selectedSkillIndex = 0;
       this.redrawBattleText();
       return;
     }
 
     if (this.uiPhase === "target_select") {
-      this.uiPhase = "skill_select";
+      this.uiPhase = this.pendingSkillSource === "skill" ? "skill_select" : "command";
+      this.pendingSkill = undefined;
+      this.pendingSkillSource = undefined;
       this.selectedTargetIndex = 0;
       this.redrawBattleText();
       return;
@@ -179,7 +186,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const targetCount = Math.max(1, getLivingEnemies(this.battleState!).length);
+    const targets = this.pendingSkill
+      ? this.getSelectableTargets(this.pendingSkill)
+      : [];
+    const targetCount = targets.length + 1;
+
     this.selectedTargetIndex =
       (this.selectedTargetIndex + direction + targetCount) % targetCount;
     this.redrawBattleText();
@@ -201,6 +212,7 @@ export class BattleScene extends Phaser.Scene {
       this.uiPhase = "skill_select";
       this.selectedSkillIndex = 0;
       this.pendingSkill = undefined;
+      this.pendingSkillSource = undefined;
       this.redrawBattleText();
       return;
     }
@@ -209,7 +221,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.resolvePlayerSkill(this.attackSkill);
+    this.beginTargetSelection(this.attackSkill, "command");
   }
 
   private confirmSkillSelection(): void {
@@ -222,6 +234,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.selectedSkillIndex === skills.length) {
       this.uiPhase = "command";
       this.pendingSkill = undefined;
+      this.pendingSkillSource = undefined;
       this.selectedSkillIndex = 0;
       this.redrawBattleText();
       return;
@@ -235,23 +248,79 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.pendingSkill = selectedSkill;
-    this.resolvePlayerSkill(this.pendingSkill);
+    this.beginTargetSelection(this.pendingSkill, "skill");
   }
 
   private confirmTargetSelection(): void {
-    this.uiPhase = "skill_select";
+    if (!this.battleState) {
+      return;
+    }
+
+    if (!this.pendingSkill) {
+      this.uiPhase = "skill_select";
+      this.redrawBattleText();
+      return;
+    }
+
+    const targets = this.getSelectableTargets(this.pendingSkill);
+
+    if (this.selectedTargetIndex === targets.length) {
+      this.uiPhase = this.pendingSkillSource === "skill" ? "skill_select" : "command";
+      this.pendingSkill = undefined;
+      this.pendingSkillSource = undefined;
+      this.selectedTargetIndex = 0;
+      this.redrawBattleText();
+      return;
+    }
+
+    const defender = targets[this.selectedTargetIndex];
+
+    if (!defender) {
+      return;
+    }
+
+    this.resolvePlayerSkill(this.pendingSkill, defender);
+  }
+
+  private beginTargetSelection(
+    skill: SkillData,
+    source: PendingSkillSource,
+  ): void {
+    const targets = this.getSelectableTargets(skill);
+
+    if (skill.target === "self") {
+      const activeActor = this.battleState
+        ? getActiveActor(this.battleState)
+        : undefined;
+
+      if (activeActor) {
+        this.pendingSkill = skill;
+        this.pendingSkillSource = source;
+        this.resolvePlayerSkill(skill, activeActor);
+      }
+
+      return;
+    }
+
+    if (targets.length === 0) {
+      return;
+    }
+
+    this.pendingSkill = skill;
+    this.pendingSkillSource = source;
+    this.selectedTargetIndex = 0;
+    this.uiPhase = "target_select";
     this.redrawBattleText();
   }
 
-  private resolvePlayerSkill(skill: SkillData): void {
+  private resolvePlayerSkill(skill: SkillData, defender: BattleActor): void {
     if (!this.battleState) {
       return;
     }
 
     const activeActor = getActiveActor(this.battleState);
-    const defender = getLivingEnemies(this.battleState)[0];
 
-    if (!activeActor || !defender) {
+    if (!activeActor) {
       return;
     }
 
@@ -272,6 +341,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
+    this.pendingSkillSource = undefined;
     this.syncUiPhaseWithState();
     this.redrawBattleText();
   }
@@ -362,6 +432,28 @@ export class BattleScene extends Phaser.Scene {
     return activeActor ? activeActor.currentSp >= skill.spCost : false;
   }
 
+  private getSelectableTargets(skill: SkillData): BattleActor[] {
+    if (!this.battleState) {
+      return [];
+    }
+
+    switch (skill.target) {
+      case "enemy_one":
+      case "enemy_all":
+        return getLivingEnemies(this.battleState);
+
+      case "ally_one":
+      case "ally_all":
+        return getLivingAllies(this.battleState);
+
+      case "self": {
+        const activeActor = getActiveActor(this.battleState);
+
+        return activeActor ? [activeActor] : [];
+      }
+    }
+  }
+
   private isCommandMenuActive(): boolean {
     return this.uiPhase === "command" && this.canAcceptPlayerInput();
   }
@@ -450,15 +542,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.uiPhase === "target_select") {
-      const targets = getLivingEnemies(this.battleState!);
-      const targetName =
-        targets[this.selectedTargetIndex]?.name ?? "No target available";
-
-      return [
-        "Targets:",
-        `> ${targetName}`,
-        "Target selection is not implemented yet.",
-      ];
+      return this.buildTargetMenuLines();
     }
 
     return [];
@@ -478,6 +562,24 @@ export class BattleScene extends Phaser.Scene {
         return `${marker} ${skill.name}  SP ${skill.spCost}${unavailableText}`;
       }),
       `${this.selectedSkillIndex === skills.length ? ">" : " "} Back`,
+      "",
+      "UP/DOWN select, ENTER confirm",
+    ];
+  }
+
+  private buildTargetMenuLines(): string[] {
+    const skill = this.pendingSkill;
+    const targets = skill ? this.getSelectableTargets(skill) : [];
+    const title = skill ? `Targets for ${skill.name}:` : "Targets:";
+
+    return [
+      title,
+      ...targets.map((target, index) =>
+        index === this.selectedTargetIndex
+          ? `> ${target.name}`
+          : `  ${target.name}`,
+      ),
+      `${this.selectedTargetIndex === targets.length ? ">" : " "} Back`,
       "",
       "UP/DOWN select, ENTER confirm",
     ];
