@@ -6,6 +6,7 @@ import {
 } from "../core/battle/BattleActorFactory";
 import {
   canActorUseSkill,
+  executeBattleGuardAction,
   executeBattleSkillAction,
 } from "../core/battle/BattleActionExecutor";
 import { PLAYER_BATTLE_COMMANDS } from "../core/battle/BattleCommand";
@@ -14,7 +15,6 @@ import {
   advanceTurn,
   createBattleState,
   getActiveActor,
-  getActorById,
   getBattleResult,
   isActorDefeated,
   type BattleState,
@@ -82,9 +82,23 @@ export class BattleScene extends Phaser.Scene {
       stats: playerData.stats,
       skillIds: playerData.skillIds,
     });
-    const goblin = createMonsterBattleActor(requireMonsterData("MON_02"));
+    const goblinData = requireMonsterData("MON_02");
+    const enemies = [
+      createMonsterBattleActor(goblinData, {
+        id: "MON_02_A",
+        name: `${goblinData.name} A`,
+      }),
+      createMonsterBattleActor(goblinData, {
+        id: "MON_02_B",
+        name: `${goblinData.name} B`,
+      }),
+      createMonsterBattleActor(goblinData, {
+        id: "MON_02_C",
+        name: `${goblinData.name} C`,
+      }),
+    ];
     this.attackSkill = requireSkillData("S_00");
-    this.battleState = createBattleState([player, goblin]);
+    this.battleState = createBattleState([player, ...enemies]);
     this.syncUiPhaseWithState();
 
     this.redrawBattleText();
@@ -214,6 +228,11 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (command.id === "guard") {
+      this.resolvePlayerGuard();
+      return;
+    }
+
     if (!this.attackSkill) {
       return;
     }
@@ -326,6 +345,28 @@ export class BattleScene extends Phaser.Scene {
       defender,
       skill,
     });
+
+    if (!result.executed) {
+      this.redrawBattleText();
+      return;
+    }
+
+    this.battleState = result.state;
+    this.selectedCommandIndex = 0;
+    this.selectedSkillIndex = 0;
+    this.selectedTargetIndex = 0;
+    this.pendingSkill = undefined;
+    this.pendingSkillSource = undefined;
+    this.syncUiPhaseWithState();
+    this.redrawBattleText();
+  }
+
+  private resolvePlayerGuard(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const result = executeBattleGuardAction(this.battleState);
 
     if (!result.executed) {
       this.redrawBattleText();
@@ -468,8 +509,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const player = getActorById(this.battleState, "PLAYER_01");
-    const goblin = getActorById(this.battleState, "MON_02");
     const battleResult = getBattleResult(this.battleState);
     const activeActor = getActiveActor(this.battleState);
     const recentMessages = this.battleState.messages.slice(-6);
@@ -486,12 +525,9 @@ export class BattleScene extends Phaser.Scene {
       "",
       `Battle result: ${resultMessage}`,
       "",
-      player
-        ? `${player.name} HP: ${player.currentHp}/${player.stats.maxHp} SP: ${player.currentSp}/${player.stats.maxSp}`
-        : "Test Hero HP: ?",
-      goblin
-        ? `Goblin HP: ${goblin.currentHp}/${goblin.stats.maxHp} SP: ${goblin.currentSp}/${goblin.stats.maxSp}`
-        : "Goblin HP: ?",
+      ...this.buildPartyStatusLines(),
+      "",
+      ...this.buildEnemyStatusLines(),
       "",
       `Current turn: ${
         battleResult === "in_progress" ? (activeActor?.name ?? "None") : "None"
@@ -539,6 +575,40 @@ export class BattleScene extends Phaser.Scene {
     }
 
     return [];
+  }
+
+  private formatActorStatus(actor: BattleActor): string {
+    const statusText = actor.currentHp <= 0
+      ? " Defeated"
+      : actor.isGuarding
+        ? " Guarding"
+        : "";
+
+    return `${actor.name} HP: ${actor.currentHp}/${actor.stats.maxHp} SP: ${actor.currentSp}/${actor.stats.maxSp}${statusText}`;
+  }
+
+  private buildPartyStatusLines(): string[] {
+    if (!this.battleState) {
+      return ["Allies:", "None"];
+    }
+
+    const allies = this.battleState.actors.filter(
+      (actor) => actor.kind === "player" || actor.kind === "summon",
+    );
+
+    return ["Allies:", ...allies.map((actor) => this.formatActorStatus(actor))];
+  }
+
+  private buildEnemyStatusLines(): string[] {
+    if (!this.battleState) {
+      return ["Enemies:", "None"];
+    }
+
+    const enemies = this.battleState.actors.filter(
+      (actor) => actor.kind === "monster" || actor.kind === "boss",
+    );
+
+    return ["Enemies:", ...enemies.map((actor) => this.formatActorStatus(actor))];
   }
 
   private buildSkillMenuLines(): string[] {

@@ -91,6 +91,7 @@ export function applyBattleActionResult(
     updatedActorsById.set(result.defenderAfter.id, {
       ...result.defenderAfter,
       currentSp: result.attackerAfter.currentSp,
+      isGuarding: result.attackerAfter.isGuarding,
     });
   } else {
     updatedActorsById.set(result.defenderAfter.id, result.defenderAfter);
@@ -104,6 +105,22 @@ export function applyBattleActionResult(
       return cloneBattleActor(updatedActor ?? actor);
     }),
     messages: [...state.messages, ...result.messages],
+  };
+}
+
+export function updateBattleActor(
+  state: BattleState,
+  updatedActor: BattleActor,
+  messages: string[] = [],
+): BattleState {
+  return {
+    ...state,
+    actors: state.actors.map((actor) =>
+      actor.id === updatedActor.id
+        ? cloneBattleActor(updatedActor)
+        : cloneBattleActor(actor),
+    ),
+    messages: [...state.messages, ...messages],
   };
 }
 

@@ -11,16 +11,25 @@ export interface CreateBattleActorInput {
   skillIds: SkillId[];
 }
 
-export function createMonsterBattleActor(monsterData: MonsterData): BattleActor {
+export interface CreateMonsterBattleActorOptions {
+  id?: string;
+  name?: string;
+}
+
+export function createMonsterBattleActor(
+  monsterData: MonsterData,
+  options: CreateMonsterBattleActorOptions = {},
+): BattleActor {
   return {
-    id: monsterData.id,
+    id: options.id ?? monsterData.id,
     dataId: monsterData.id,
     kind: monsterData.id.startsWith("BOSS_") ? "boss" : "monster",
-    name: monsterData.name,
+    name: options.name ?? monsterData.name,
     level: monsterData.level,
     stats: { ...monsterData.stats },
     currentHp: monsterData.stats.maxHp,
     currentSp: monsterData.stats.maxSp,
+    isGuarding: false,
     skillIds: [...monsterData.skillIds],
   };
 }
@@ -34,6 +43,7 @@ export function createPlayerBattleActor(input: CreateBattleActorInput): BattleAc
     stats: { ...input.stats },
     currentHp: input.stats.maxHp,
     currentSp: input.stats.maxSp,
+    isGuarding: false,
     skillIds: [...input.skillIds],
   };
 }
@@ -47,6 +57,7 @@ export function createSummonBattleActor(input: CreateBattleActorInput): BattleAc
     stats: { ...input.stats },
     currentHp: input.stats.maxHp,
     currentSp: input.stats.maxSp,
+    isGuarding: false,
     skillIds: [...input.skillIds],
   };
 }

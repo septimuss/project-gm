@@ -11,6 +11,7 @@ export interface BattleActor {
   stats: BattleStats;
   currentHp: number;
   currentSp: number;
+  isGuarding: boolean;
   skillIds: SkillId[];
   dataId?: MonsterId | BossId;
 }

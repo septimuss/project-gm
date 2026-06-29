@@ -6,6 +6,7 @@ import {
   advanceTurn,
   applyBattleActionResult,
   getActiveActor,
+  updateBattleActor,
   type BattleState,
 } from "./BattleState";
 
@@ -19,6 +20,12 @@ export interface ExecuteBattleSkillActionResult {
   state: BattleState;
   executed: boolean;
   reason?: "missing_attacker" | "insufficient_sp";
+}
+
+export interface ExecuteBattleGuardActionResult {
+  state: BattleState;
+  executed: boolean;
+  reason?: "missing_actor";
 }
 
 export function canActorUseSkill(
@@ -61,6 +68,32 @@ export function executeBattleSkillAction(
 
   return {
     state: advanceTurn(applyBattleActionResult(input.state, result)),
+    executed: true,
+  };
+}
+
+export function executeBattleGuardAction(
+  state: BattleState,
+): ExecuteBattleGuardActionResult {
+  const actor = getActiveActor(state);
+
+  if (!actor) {
+    return {
+      state,
+      executed: false,
+      reason: "missing_actor",
+    };
+  }
+
+  const guardedActor = {
+    ...actor,
+    isGuarding: true,
+  };
+
+  return {
+    state: advanceTurn(
+      updateBattleActor(state, guardedActor, [`${actor.name} is guarding.`]),
+    ),
     executed: true,
   };
 }

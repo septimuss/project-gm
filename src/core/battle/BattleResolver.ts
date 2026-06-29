@@ -48,6 +48,7 @@ export function resolveBattleAction(
   const attackerAfter = {
     ...attacker,
     currentSp: Math.max(0, attacker.currentSp - input.skill.spCost),
+    isGuarding: false,
   };
   const defenderBefore = cloneBattleActor(input.defender);
 
@@ -123,21 +124,30 @@ export function resolveBattleAction(
   }
 
   const critical = isCritical(criticalChance, input.criticalRoll);
-  const damage = calculatePhysicalDamage({
+  const baseDamage = calculatePhysicalDamage({
     attacker: input.attacker,
     defender: input.defender,
     skillPower: input.skill.power ?? 100,
     damageRoll: input.damageRoll,
     isCritical: critical,
   });
+  const damage = defenderBefore.isGuarding
+    ? Math.max(1, Math.floor(baseDamage * 0.5))
+    : baseDamage;
   const defenderAfter = {
     ...defenderBefore,
     currentHp: Math.max(0, defenderBefore.currentHp - damage),
+    isGuarding: false,
   };
-  const messages = [
-    `${input.attacker.name} used ${input.skill.name}.`,
+  const messages = [`${input.attacker.name} used ${input.skill.name}.`];
+
+  if (defenderBefore.isGuarding) {
+    messages.push(`${defenderBefore.name} guarded the attack.`);
+  }
+
+  messages.push(
     `${input.defender.name} took ${damage} damage.`,
-  ];
+  );
 
   if (critical) {
     messages.push("Critical hit!");
