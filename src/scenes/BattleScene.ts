@@ -347,7 +347,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private resolveEnemyTurn(): void {
-    if (!this.battleState || !this.enemyActionSkill) {
+    if (!this.battleState) {
       return;
     }
 
@@ -377,11 +377,19 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const skill = this.canActorUseSkill(activeActor, this.enemyActionSkill)
+      ? this.enemyActionSkill
+      : this.attackSkill;
+
+    if (!skill) {
+      return;
+    }
+
     const rolls = createRandomBattleRolls();
     const result = resolveBattleAction({
       attacker: activeActor,
       defender,
-      skill: this.enemyActionSkill,
+      skill,
       hitRoll: rolls.hitRoll,
       criticalRoll: rolls.criticalRoll,
       damageRoll: rolls.damageRoll,
@@ -429,7 +437,11 @@ export class BattleScene extends Phaser.Scene {
 
     const activeActor = getActiveActor(this.battleState);
 
-    return activeActor ? activeActor.currentSp >= skill.spCost : false;
+    return activeActor ? this.canActorUseSkill(activeActor, skill) : false;
+  }
+
+  private canActorUseSkill(actor: BattleActor, skill?: SkillData): boolean {
+    return skill ? actor.currentSp >= skill.spCost : false;
   }
 
   private getSelectableTargets(skill: SkillData): BattleActor[] {
@@ -496,10 +508,10 @@ export class BattleScene extends Phaser.Scene {
       `Battle result: ${resultMessage}`,
       "",
       player
-        ? `${player.name} HP: ${player.currentHp}/${player.stats.maxHp}`
+        ? `${player.name} HP: ${player.currentHp}/${player.stats.maxHp} SP: ${player.currentSp}/${player.stats.maxSp}`
         : "Test Hero HP: ?",
       goblin
-        ? `Goblin HP: ${goblin.currentHp}/${goblin.stats.maxHp}`
+        ? `Goblin HP: ${goblin.currentHp}/${goblin.stats.maxHp} SP: ${goblin.currentSp}/${goblin.stats.maxSp}`
         : "Goblin HP: ?",
       "",
       `Current turn: ${

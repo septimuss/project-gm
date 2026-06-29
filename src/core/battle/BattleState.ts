@@ -83,13 +83,26 @@ export function applyBattleActionResult(
   state: BattleState,
   result: BattleActionResult,
 ): BattleState {
+  const updatedActorsById = new Map<string, BattleActor>();
+
+  updatedActorsById.set(result.attackerAfter.id, result.attackerAfter);
+
+  if (result.defenderAfter.id === result.attackerAfter.id) {
+    updatedActorsById.set(result.defenderAfter.id, {
+      ...result.defenderAfter,
+      currentSp: result.attackerAfter.currentSp,
+    });
+  } else {
+    updatedActorsById.set(result.defenderAfter.id, result.defenderAfter);
+  }
+
   return {
     ...state,
-    actors: state.actors.map((actor) =>
-      actor.id === result.defenderAfter.id
-        ? cloneBattleActor(result.defenderAfter)
-        : cloneBattleActor(actor),
-    ),
+    actors: state.actors.map((actor) => {
+      const updatedActor = updatedActorsById.get(actor.id);
+
+      return cloneBattleActor(updatedActor ?? actor);
+    }),
     messages: [...state.messages, ...result.messages],
   };
 }

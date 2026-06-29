@@ -22,6 +22,7 @@ export interface BattleActionInput {
 export interface BattleActionResult {
   outcome: BattleActionOutcome;
   attacker: BattleActor;
+  attackerAfter: BattleActor;
   defenderBefore: BattleActor;
   defenderAfter: BattleActor;
   skill: SkillData;
@@ -44,7 +45,62 @@ export function resolveBattleAction(
   input: BattleActionInput,
 ): BattleActionResult {
   const attacker = cloneBattleActor(input.attacker);
+  const attackerAfter = {
+    ...attacker,
+    currentSp: Math.max(0, attacker.currentSp - input.skill.spCost),
+  };
   const defenderBefore = cloneBattleActor(input.defender);
+
+  if (input.skill.effectKind === "heal") {
+    const healAmount = Math.max(0, input.skill.power ?? 0);
+    const recoveredHp = Math.min(
+      healAmount,
+      defenderBefore.stats.maxHp - defenderBefore.currentHp,
+    );
+    const defenderAfter = {
+      ...defenderBefore,
+      currentHp: Math.min(
+        defenderBefore.stats.maxHp,
+        defenderBefore.currentHp + healAmount,
+      ),
+    };
+
+    return {
+      outcome: "hit",
+      attacker,
+      attackerAfter,
+      defenderBefore,
+      defenderAfter,
+      skill: input.skill,
+      hitChance: 100,
+      criticalChance: 0,
+      isCritical: false,
+      damage: 0,
+      messages: [
+        `${attacker.name} used ${input.skill.name}.`,
+        `${defenderBefore.name} recovered ${recoveredHp} HP.`,
+      ],
+    };
+  }
+
+  if (input.skill.effectKind !== "damage") {
+    return {
+      outcome: "hit",
+      attacker,
+      attackerAfter,
+      defenderBefore,
+      defenderAfter: cloneBattleActor(defenderBefore),
+      skill: input.skill,
+      hitChance: 100,
+      criticalChance: 0,
+      isCritical: false,
+      damage: 0,
+      messages: [
+        `${attacker.name} used ${input.skill.name}, but nothing happened.`,
+      ],
+    };
+  }
+
   const hitChance = calculateHitChance(input.attacker, input.defender);
   const criticalChance = calculateCriticalChance(input.attacker);
 
@@ -52,6 +108,7 @@ export function resolveBattleAction(
     return {
       outcome: "miss",
       attacker,
+      attackerAfter,
       defenderBefore,
       defenderAfter: cloneBattleActor(defenderBefore),
       skill: input.skill,
@@ -89,6 +146,7 @@ export function resolveBattleAction(
   return {
     outcome: "hit",
     attacker,
+    attackerAfter,
     defenderBefore,
     defenderAfter,
     skill: input.skill,
