@@ -39,7 +39,12 @@ type BattleUiPhase =
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
-  private battleText?: Phaser.GameObjects.Text;
+  private headerText?: Phaser.GameObjects.Text;
+  private statusText?: Phaser.GameObjects.Text;
+  private messageText?: Phaser.GameObjects.Text;
+  private menuText?: Phaser.GameObjects.Text;
+  private hintText?: Phaser.GameObjects.Text;
+  private validationText?: Phaser.GameObjects.Text;
   private attackSkill?: SkillData;
   private uiPhase: BattleUiPhase = "command";
   private selectedCommandIndex = 0;
@@ -64,7 +69,7 @@ export class BattleScene extends Phaser.Scene {
     const validationErrors = validateChapter1Data();
 
     if (validationErrors.length > 0) {
-      this.addBattleText([
+      this.addValidationText([
         "Battle Test",
         "Data validation errors:",
         ...validationErrors,
@@ -99,20 +104,60 @@ export class BattleScene extends Phaser.Scene {
     ];
     this.attackSkill = requireSkillData("S_00");
     this.battleState = createBattleState([player, ...enemies]);
+    this.createBattleTextObjects();
     this.syncUiPhaseWithState();
 
     this.redrawBattleText();
   }
 
-  private addBattleText(lines: string[]): void {
-    this.battleText?.destroy();
-    this.battleText = this.add.text(16, 16, lines.join("\n"), {
+  private addValidationText(lines: string[]): void {
+    this.clearBattleTextObjects();
+    this.validationText?.destroy();
+    this.validationText = this.add.text(16, 16, lines.join("\n"), {
       fontFamily: "monospace",
       fontSize: "10px",
       color: "#ffffff",
       lineSpacing: 4,
       wordWrap: { width: 288 },
     });
+  }
+
+  private createBattleTextObjects(): void {
+    this.validationText?.destroy();
+    this.clearBattleTextObjects();
+
+    this.headerText = this.createBattleText(8, 8, 304);
+    this.statusText = this.createBattleText(8, 42, 304);
+    this.messageText = this.createBattleText(8, 114, 304);
+    this.menuText = this.createBattleText(8, 164, 304);
+    this.hintText = this.createBattleText(8, 224, 304);
+  }
+
+  private createBattleText(
+    x: number,
+    y: number,
+    wordWrapWidth: number,
+  ): Phaser.GameObjects.Text {
+    return this.add.text(x, y, "", {
+      fontFamily: "monospace",
+      fontSize: "9px",
+      color: "#ffffff",
+      lineSpacing: 1,
+      wordWrap: { width: wordWrapWidth },
+    });
+  }
+
+  private clearBattleTextObjects(): void {
+    this.headerText?.destroy();
+    this.statusText?.destroy();
+    this.messageText?.destroy();
+    this.menuText?.destroy();
+    this.hintText?.destroy();
+    this.headerText = undefined;
+    this.statusText = undefined;
+    this.messageText = undefined;
+    this.menuText = undefined;
+    this.hintText = undefined;
   }
 
   private handleMoveSelection(direction: number): void {
@@ -509,10 +554,30 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    if (
+      !this.headerText ||
+      !this.statusText ||
+      !this.messageText ||
+      !this.menuText ||
+      !this.hintText
+    ) {
+      this.createBattleTextObjects();
+    }
+
+    this.headerText?.setText(this.buildHeaderLines().join("\n"));
+    this.statusText?.setText(this.buildStatusLines().join("\n"));
+    this.messageText?.setText(this.buildMessageLines().join("\n"));
+    this.menuText?.setText(this.buildMenuLines().join("\n"));
+    this.hintText?.setText(this.buildHintLine());
+  }
+
+  private buildHeaderLines(): string[] {
+    if (!this.battleState) {
+      return ["Battle Test"];
+    }
+
     const battleResult = getBattleResult(this.battleState);
     const activeActor = getActiveActor(this.battleState);
-    const recentMessages = this.battleState.messages.slice(-6);
-    const phaseLines = this.createPhaseTextLines();
     const resultMessage =
       battleResult === "victory"
         ? "Victory!"
@@ -520,49 +585,61 @@ export class BattleScene extends Phaser.Scene {
           ? "Defeat..."
           : "In progress";
 
-    this.addBattleText([
+    return [
       "Battle Test",
-      "",
-      `Battle result: ${resultMessage}`,
-      "",
-      ...this.buildPartyStatusLines(),
-      "",
-      ...this.buildEnemyStatusLines(),
-      "",
-      `Current turn: ${
+      `Result: ${resultMessage}`,
+      `Turn: ${
         battleResult === "in_progress" ? (activeActor?.name ?? "None") : "None"
       }`,
-      "",
-      "Recent messages:",
+    ];
+  }
+
+  private buildStatusLines(): string[] {
+    return [...this.buildPartyStatusLines(), "", ...this.buildEnemyStatusLines()];
+  }
+
+  private buildMessageLines(): string[] {
+    const recentMessages = this.battleState?.messages.slice(-3) ?? [];
+
+    return [
+      "Messages",
       ...(recentMessages.length > 0 ? recentMessages : ["No actions yet."]),
-      "",
-      ...phaseLines,
-      battleResult === "in_progress"
-        ? this.isCommandMenuActive()
-          ? "Choose a command"
-          : this.uiPhase === "skill_select"
-            ? "Choose a skill"
-            : this.uiPhase === "target_select"
-              ? "Choose a target"
-              : this.uiPhase === "message"
-                ? "Press SPACE to resolve enemy action"
-                : "Battle ended"
-        : "Battle ended",
-      "Press ESC to return field",
-    ]);
+    ];
+  }
+
+  private buildMenuLines(): string[] {
+    return this.createPhaseTextLines();
+  }
+
+  private buildHintLine(): string {
+    if (!this.battleState || getBattleResult(this.battleState) !== "in_progress") {
+      return "ESC return field";
+    }
+
+    if (this.isCommandMenuActive()) {
+      return "UP/DOWN select ENTER confirm | ESC field";
+    }
+
+    if (this.uiPhase === "skill_select" || this.uiPhase === "target_select") {
+      return "UP/DOWN select ENTER confirm | ESC back";
+    }
+
+    if (this.uiPhase === "message") {
+      return "SPACE enemy action | ESC field";
+    }
+
+    return "ESC return field";
   }
 
   private createPhaseTextLines(): string[] {
     if (this.isCommandMenuActive()) {
       return [
-        "Commands:",
+        "Commands",
         ...PLAYER_BATTLE_COMMANDS.map((command, index) =>
           index === this.selectedCommandIndex
             ? `> ${command.label}`
             : `  ${command.label}`,
         ),
-        "",
-        "UP/DOWN select, ENTER confirm",
       ];
     }
 
@@ -581,10 +658,10 @@ export class BattleScene extends Phaser.Scene {
     const statusText = actor.currentHp <= 0
       ? " Defeated"
       : actor.isGuarding
-        ? " Guarding"
+        ? " Guard"
         : "";
 
-    return `${actor.name} HP: ${actor.currentHp}/${actor.stats.maxHp} SP: ${actor.currentSp}/${actor.stats.maxSp}${statusText}`;
+    return `${this.getCompactActorName(actor)} HP ${actor.currentHp}/${actor.stats.maxHp} SP ${actor.currentSp}/${actor.stats.maxSp}${statusText}`;
   }
 
   private buildPartyStatusLines(): string[] {
@@ -596,7 +673,7 @@ export class BattleScene extends Phaser.Scene {
       (actor) => actor.kind === "player" || actor.kind === "summon",
     );
 
-    return ["Allies:", ...allies.map((actor) => this.formatActorStatus(actor))];
+    return ["Allies", ...allies.map((actor) => this.formatActorStatus(actor))];
   }
 
   private buildEnemyStatusLines(): string[] {
@@ -608,14 +685,24 @@ export class BattleScene extends Phaser.Scene {
       (actor) => actor.kind === "monster" || actor.kind === "boss",
     );
 
-    return ["Enemies:", ...enemies.map((actor) => this.formatActorStatus(actor))];
+    return ["Enemies", ...enemies.map((actor) => this.formatActorStatus(actor))];
+  }
+
+  private getCompactActorName(actor: BattleActor): string {
+    if (actor.kind === "player") {
+      return actor.name.replace("Test ", "");
+    }
+
+    const suffixMatch = actor.name.match(/\s([A-Z])$/);
+
+    return suffixMatch?.[1] ?? actor.name;
   }
 
   private buildSkillMenuLines(): string[] {
     const skills = this.getActiveActorSkills();
 
     return [
-      "Skills:",
+      "Skills",
       ...skills.map((skill, index) => {
         const marker = index === this.selectedSkillIndex ? ">" : " ";
         const unavailableText = this.canActiveActorUseSkill(skill)
@@ -625,15 +712,13 @@ export class BattleScene extends Phaser.Scene {
         return `${marker} ${skill.name}  SP ${skill.spCost}${unavailableText}`;
       }),
       `${this.selectedSkillIndex === skills.length ? ">" : " "} Back`,
-      "",
-      "UP/DOWN select, ENTER confirm",
     ];
   }
 
   private buildTargetMenuLines(): string[] {
     const skill = this.pendingSkill;
     const targets = skill ? this.getSelectableTargets(skill) : [];
-    const title = skill ? `Targets for ${skill.name}:` : "Targets:";
+    const title = skill ? `Targets for ${skill.name}` : "Targets";
 
     return [
       title,
@@ -643,8 +728,6 @@ export class BattleScene extends Phaser.Scene {
           : `  ${target.name}`,
       ),
       `${this.selectedTargetIndex === targets.length ? ">" : " "} Back`,
-      "",
-      "UP/DOWN select, ENTER confirm",
     ];
   }
 
