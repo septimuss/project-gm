@@ -9,13 +9,13 @@ import {
   executeBattleSkillAction,
 } from "../core/battle/BattleActionExecutor";
 import { PLAYER_BATTLE_COMMANDS } from "../core/battle/BattleCommand";
+import { chooseEnemyBattleAction } from "../core/battle/BattleEnemyAi";
 import {
   advanceTurn,
   createBattleState,
   getActiveActor,
   getActorById,
   getBattleResult,
-  getLivingAllies,
   isActorDefeated,
   type BattleState,
 } from "../core/battle/BattleState";
@@ -41,7 +41,6 @@ export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
   private battleText?: Phaser.GameObjects.Text;
   private attackSkill?: SkillData;
-  private enemyActionSkill?: SkillData;
   private uiPhase: BattleUiPhase = "command";
   private selectedCommandIndex = 0;
   private selectedSkillIndex = 0;
@@ -85,7 +84,6 @@ export class BattleScene extends Phaser.Scene {
     });
     const goblin = createMonsterBattleActor(requireMonsterData("MON_02"));
     this.attackSkill = requireSkillData("S_00");
-    this.enemyActionSkill = requireSkillData("S_01");
     this.battleState = createBattleState([player, goblin]);
     this.syncUiPhaseWithState();
 
@@ -369,24 +367,22 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const defender = getLivingAllies(this.battleState)[0];
+    const actionPlan = chooseEnemyBattleAction({
+      state: this.battleState,
+      actor: activeActor,
+    });
 
-    if (!defender) {
-      return;
-    }
-
-    const skill = canActorUseSkill(activeActor, this.enemyActionSkill)
-      ? this.enemyActionSkill
-      : this.attackSkill;
-
-    if (!skill) {
+    if (!actionPlan) {
+      this.battleState = advanceTurn(this.battleState);
+      this.syncUiPhaseWithState();
+      this.redrawBattleText();
       return;
     }
 
     const result = executeBattleSkillAction({
       state: this.battleState,
-      defender,
-      skill,
+      defender: actionPlan.target,
+      skill: actionPlan.skill,
     });
 
     if (!result.executed) {
@@ -442,7 +438,11 @@ export class BattleScene extends Phaser.Scene {
       return [];
     }
 
-    return getSelectableTargetsForSkill(this.battleState, skill);
+    const activeActor = getActiveActor(this.battleState);
+
+    return activeActor
+      ? getSelectableTargetsForSkill(this.battleState, activeActor, skill)
+      : [];
   }
 
   private isCommandMenuActive(): boolean {
