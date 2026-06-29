@@ -4,20 +4,22 @@ import {
   createMonsterBattleActor,
   createPlayerBattleActor,
 } from "../core/battle/BattleActorFactory";
-import { resolveBattleAction } from "../core/battle/BattleResolver";
+import {
+  canActorUseSkill,
+  executeBattleSkillAction,
+} from "../core/battle/BattleActionExecutor";
+import { PLAYER_BATTLE_COMMANDS } from "../core/battle/BattleCommand";
 import {
   advanceTurn,
-  applyBattleActionResult,
   createBattleState,
   getActiveActor,
   getActorById,
   getBattleResult,
   getLivingAllies,
-  getLivingEnemies,
   isActorDefeated,
   type BattleState,
 } from "../core/battle/BattleState";
-import { createRandomBattleRolls } from "../core/battle/BattleRolls";
+import { getSelectableTargetsForSkill } from "../core/battle/BattleTargeting";
 import {
   requireMonsterData,
   requirePlayerData,
@@ -27,7 +29,6 @@ import type { SkillData } from "../data/types/SkillData";
 import { validateChapter1Data } from "../data/validateData";
 import { SceneKeys } from "../game/SceneKeys";
 
-type BattleCommand = "Attack" | "Skill" | "Escape";
 type PendingSkillSource = "command" | "skill";
 type BattleUiPhase =
   | "command"
@@ -35,8 +36,6 @@ type BattleUiPhase =
   | "target_select"
   | "message"
   | "battle_end";
-
-const PLAYER_COMMANDS: BattleCommand[] = ["Attack", "Skill", "Escape"];
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
@@ -164,8 +163,8 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.selectedCommandIndex =
-      (this.selectedCommandIndex + direction + PLAYER_COMMANDS.length) %
-      PLAYER_COMMANDS.length;
+      (this.selectedCommandIndex + direction + PLAYER_BATTLE_COMMANDS.length) %
+      PLAYER_BATTLE_COMMANDS.length;
     this.redrawBattleText();
   }
 
@@ -201,14 +200,14 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const command = PLAYER_COMMANDS[this.selectedCommandIndex];
+    const command = PLAYER_BATTLE_COMMANDS[this.selectedCommandIndex];
 
-    if (command === "Escape") {
+    if (command.id === "escape") {
       this.scene.start(SceneKeys.Field);
       return;
     }
 
-    if (command === "Skill") {
+    if (command.id === "skill") {
       this.uiPhase = "skill_select";
       this.selectedSkillIndex = 0;
       this.pendingSkill = undefined;
@@ -324,19 +323,18 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const rolls = createRandomBattleRolls();
-    const result = resolveBattleAction({
-      attacker: activeActor,
+    const result = executeBattleSkillAction({
+      state: this.battleState,
       defender,
       skill,
-      hitRoll: rolls.hitRoll,
-      criticalRoll: rolls.criticalRoll,
-      damageRoll: rolls.damageRoll,
     });
 
-    this.battleState = advanceTurn(
-      applyBattleActionResult(this.battleState, result),
-    );
+    if (!result.executed) {
+      this.redrawBattleText();
+      return;
+    }
+
+    this.battleState = result.state;
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -377,7 +375,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const skill = this.canActorUseSkill(activeActor, this.enemyActionSkill)
+    const skill = canActorUseSkill(activeActor, this.enemyActionSkill)
       ? this.enemyActionSkill
       : this.attackSkill;
 
@@ -385,19 +383,18 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const rolls = createRandomBattleRolls();
-    const result = resolveBattleAction({
-      attacker: activeActor,
+    const result = executeBattleSkillAction({
+      state: this.battleState,
       defender,
       skill,
-      hitRoll: rolls.hitRoll,
-      criticalRoll: rolls.criticalRoll,
-      damageRoll: rolls.damageRoll,
     });
 
-    this.battleState = advanceTurn(
-      applyBattleActionResult(this.battleState, result),
-    );
+    if (!result.executed) {
+      this.redrawBattleText();
+      return;
+    }
+
+    this.battleState = result.state;
     this.syncUiPhaseWithState();
     this.redrawBattleText();
   }
@@ -437,11 +434,7 @@ export class BattleScene extends Phaser.Scene {
 
     const activeActor = getActiveActor(this.battleState);
 
-    return activeActor ? this.canActorUseSkill(activeActor, skill) : false;
-  }
-
-  private canActorUseSkill(actor: BattleActor, skill?: SkillData): boolean {
-    return skill ? actor.currentSp >= skill.spCost : false;
+    return activeActor ? canActorUseSkill(activeActor, skill) : false;
   }
 
   private getSelectableTargets(skill: SkillData): BattleActor[] {
@@ -449,21 +442,7 @@ export class BattleScene extends Phaser.Scene {
       return [];
     }
 
-    switch (skill.target) {
-      case "enemy_one":
-      case "enemy_all":
-        return getLivingEnemies(this.battleState);
-
-      case "ally_one":
-      case "ally_all":
-        return getLivingAllies(this.battleState);
-
-      case "self": {
-        const activeActor = getActiveActor(this.battleState);
-
-        return activeActor ? [activeActor] : [];
-      }
-    }
+    return getSelectableTargetsForSkill(this.battleState, skill);
   }
 
   private isCommandMenuActive(): boolean {
@@ -541,8 +520,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.isCommandMenuActive()) {
       return [
         "Commands:",
-        ...PLAYER_COMMANDS.map((command, index) =>
-          index === this.selectedCommandIndex ? `> ${command}` : `  ${command}`,
+        ...PLAYER_BATTLE_COMMANDS.map((command, index) =>
+          index === this.selectedCommandIndex
+            ? `> ${command.label}`
+            : `  ${command.label}`,
         ),
         "",
         "UP/DOWN select, ENTER confirm",
