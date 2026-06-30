@@ -7,6 +7,7 @@ import {
 import {
   canActorUseSkill,
   executeBattleGuardAction,
+  executeBattleMultiTargetSkillAction,
   executeBattleSkillAction,
 } from "../core/battle/BattleActionExecutor";
 import { PLAYER_BATTLE_COMMANDS } from "../core/battle/BattleCommand";
@@ -129,20 +130,22 @@ export class BattleScene extends Phaser.Scene {
     this.headerText = this.createBattleText(8, 8, 304);
     this.statusText = this.createBattleText(8, 42, 304);
     this.messageText = this.createBattleText(8, 114, 304);
-    this.menuText = this.createBattleText(8, 164, 304);
-    this.hintText = this.createBattleText(8, 224, 304);
+    this.menuText = this.createBattleText(8, 164, 304, "8px", 0);
+    this.hintText = this.createBattleText(8, 224, 304, "8px", 0);
   }
 
   private createBattleText(
     x: number,
     y: number,
     wordWrapWidth: number,
+    fontSize = "9px",
+    lineSpacing = 1,
   ): Phaser.GameObjects.Text {
     return this.add.text(x, y, "", {
       fontFamily: "monospace",
-      fontSize: "9px",
+      fontSize,
       color: "#ffffff",
-      lineSpacing: 1,
+      lineSpacing,
       wordWrap: { width: wordWrapWidth },
     });
   }
@@ -309,6 +312,12 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.pendingSkill = selectedSkill;
+
+    if (this.isMultiTargetSkill(selectedSkill)) {
+      this.resolvePlayerMultiTargetSkill(selectedSkill);
+      return;
+    }
+
     this.beginTargetSelection(this.pendingSkill, "skill");
   }
 
@@ -349,6 +358,11 @@ export class BattleScene extends Phaser.Scene {
   ): void {
     const targets = this.getSelectableTargets(skill);
 
+    if (this.isMultiTargetSkill(skill)) {
+      this.resolvePlayerMultiTargetSkill(skill);
+      return;
+    }
+
     if (skill.target === "self") {
       const activeActor = this.battleState
         ? getActiveActor(this.battleState)
@@ -388,6 +402,39 @@ export class BattleScene extends Phaser.Scene {
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender,
+      skill,
+    });
+
+    if (!result.executed) {
+      this.redrawBattleText();
+      return;
+    }
+
+    this.battleState = result.state;
+    this.selectedCommandIndex = 0;
+    this.selectedSkillIndex = 0;
+    this.selectedTargetIndex = 0;
+    this.pendingSkill = undefined;
+    this.pendingSkillSource = undefined;
+    this.syncUiPhaseWithState();
+    this.redrawBattleText();
+  }
+
+  private resolvePlayerMultiTargetSkill(skill: SkillData): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const defenders = this.getSelectableTargets(skill);
+
+    if (defenders.length === 0) {
+      this.redrawBattleText();
+      return;
+    }
+
+    const result = executeBattleMultiTargetSkillAction({
+      state: this.battleState,
+      defenders,
       skill,
     });
 
@@ -529,6 +576,10 @@ export class BattleScene extends Phaser.Scene {
     return activeActor
       ? getSelectableTargetsForSkill(this.battleState, activeActor, skill)
       : [];
+  }
+
+  private isMultiTargetSkill(skill: SkillData): boolean {
+    return skill.target === "enemy_all" || skill.target === "ally_all";
   }
 
   private isCommandMenuActive(): boolean {

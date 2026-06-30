@@ -37,4 +37,22 @@ export const chapter1Skills: SkillData[] = [
     power: 80,
     effectKey: "poison",
   },
+  {
+    id: "S_04",
+    name: "Sweep",
+    effectKind: "damage",
+    spCost: 4,
+    target: "enemy_all",
+    power: 80,
+    effectKey: "sweep",
+  },
+  {
+    id: "S_05",
+    name: "Group Heal",
+    effectKind: "heal",
+    spCost: 5,
+    target: "ally_all",
+    power: 20,
+    effectKey: "group_heal",
+  },
 ];

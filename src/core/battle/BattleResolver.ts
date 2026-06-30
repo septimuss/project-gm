@@ -17,6 +17,7 @@ export interface BattleActionInput {
   hitRoll: number;
   criticalRoll: number;
   damageRoll: number;
+  spCostOverride?: number;
 }
 
 export interface BattleActionResult {
@@ -45,9 +46,10 @@ export function resolveBattleAction(
   input: BattleActionInput,
 ): BattleActionResult {
   const attacker = cloneBattleActor(input.attacker);
+  const spCost = input.spCostOverride ?? input.skill.spCost;
   const attackerAfter = {
     ...attacker,
-    currentSp: Math.max(0, attacker.currentSp - input.skill.spCost),
+    currentSp: Math.max(0, attacker.currentSp - spCost),
     isGuarding: false,
   };
   const defenderBefore = cloneBattleActor(input.defender);

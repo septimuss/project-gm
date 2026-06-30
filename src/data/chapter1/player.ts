@@ -15,5 +15,5 @@ export const chapter1Player: PlayerData = {
     def: 5,
     cri: 5,
   },
-  skillIds: ["S_00", "S_01", "S_02"],
+  skillIds: ["S_00", "S_01", "S_02", "S_04", "S_05"],
 };

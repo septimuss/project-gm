@@ -6,6 +6,8 @@ import {
   advanceTurn,
   applyBattleActionResult,
   getActiveActor,
+  getActorById,
+  isActorDefeated,
   updateBattleActor,
   type BattleState,
 } from "./BattleState";
@@ -20,6 +22,18 @@ export interface ExecuteBattleSkillActionResult {
   state: BattleState;
   executed: boolean;
   reason?: "missing_attacker" | "insufficient_sp";
+}
+
+export interface ExecuteBattleMultiTargetSkillActionInput {
+  state: BattleState;
+  defenders: BattleActor[];
+  skill: SkillData;
+}
+
+export interface ExecuteBattleMultiTargetSkillActionResult {
+  state: BattleState;
+  executed: boolean;
+  reason?: "missing_attacker" | "insufficient_sp" | "missing_targets";
 }
 
 export interface ExecuteBattleGuardActionResult {
@@ -68,6 +82,79 @@ export function executeBattleSkillAction(
 
   return {
     state: advanceTurn(applyBattleActionResult(input.state, result)),
+    executed: true,
+  };
+}
+
+export function executeBattleMultiTargetSkillAction(
+  input: ExecuteBattleMultiTargetSkillActionInput,
+): ExecuteBattleMultiTargetSkillActionResult {
+  const attacker = getActiveActor(input.state);
+
+  if (!attacker) {
+    return {
+      state: input.state,
+      executed: false,
+      reason: "missing_attacker",
+    };
+  }
+
+  if (input.defenders.length === 0) {
+    return {
+      state: input.state,
+      executed: false,
+      reason: "missing_targets",
+    };
+  }
+
+  if (!canActorUseSkill(attacker, input.skill)) {
+    return {
+      state: input.state,
+      executed: false,
+      reason: "insufficient_sp",
+    };
+  }
+
+  let nextState = input.state;
+  let appliedTargetCount = 0;
+
+  input.defenders.forEach((defender) => {
+    const currentAttacker = getActiveActor(nextState);
+    const currentDefender = getActorById(nextState, defender.id);
+
+    if (
+      !currentAttacker ||
+      !currentDefender ||
+      isActorDefeated(currentDefender)
+    ) {
+      return;
+    }
+
+    const rolls = createRandomBattleRolls();
+    const result = resolveBattleAction({
+      attacker: currentAttacker,
+      defender: currentDefender,
+      skill: input.skill,
+      hitRoll: rolls.hitRoll,
+      criticalRoll: rolls.criticalRoll,
+      damageRoll: rolls.damageRoll,
+      spCostOverride: appliedTargetCount === 0 ? input.skill.spCost : 0,
+    });
+
+    nextState = applyBattleActionResult(nextState, result);
+    appliedTargetCount += 1;
+  });
+
+  if (appliedTargetCount === 0) {
+    return {
+      state: input.state,
+      executed: false,
+      reason: "missing_targets",
+    };
+  }
+
+  return {
+    state: advanceTurn(nextState),
     executed: true,
   };
 }
