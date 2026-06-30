@@ -53,6 +53,8 @@ export class BattleScene extends Phaser.Scene {
   private selectedTargetIndex = 0;
   private pendingSkill?: SkillData;
   private pendingSkillSource?: PendingSkillSource;
+  private messageQueue: string[] = [];
+  private visibleMessageLines: string[] = [];
 
   constructor() {
     super(SceneKeys.Battle);
@@ -67,6 +69,8 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
+    this.messageQueue = [];
+    this.visibleMessageLines = [];
     const validationErrors = validateChapter1Data();
 
     if (validationErrors.length > 0) {
@@ -180,6 +184,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleConfirm(): void {
+    if (this.uiPhase === "message") {
+      if (this.isMessageFlowActive()) {
+        this.advanceMessage();
+      }
+
+      return;
+    }
+
     if (this.uiPhase === "command") {
       this.confirmCommand();
       return;
@@ -196,6 +208,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleCancel(): void {
+    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
+      return;
+    }
+
     if (this.uiPhase === "skill_select") {
       this.uiPhase = "command";
       this.pendingSkill = undefined;
@@ -399,6 +415,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender,
@@ -416,8 +433,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.syncUiPhaseWithState();
-    this.redrawBattleText();
+    this.enterMessagePhaseFromState(previousMessageCount);
   }
 
   private resolvePlayerMultiTargetSkill(skill: SkillData): void {
@@ -432,6 +448,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleMultiTargetSkillAction({
       state: this.battleState,
       defenders,
@@ -449,8 +466,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.syncUiPhaseWithState();
-    this.redrawBattleText();
+    this.enterMessagePhaseFromState(previousMessageCount);
   }
 
   private resolvePlayerGuard(): void {
@@ -458,6 +474,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleGuardAction(this.battleState);
 
     if (!result.executed) {
@@ -471,8 +488,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.syncUiPhaseWithState();
-    this.redrawBattleText();
+    this.enterMessagePhaseFromState(previousMessageCount);
   }
 
   private resolveEnemyTurn(): void {
@@ -512,6 +528,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender: actionPlan.target,
@@ -524,8 +541,53 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.battleState = result.state;
+    this.enterMessagePhaseFromState(previousMessageCount);
+  }
+
+  private enterMessagePhaseFromState(previousMessageCount: number): void {
+    const newMessages =
+      this.battleState?.messages.slice(previousMessageCount) ?? [];
+
+    if (newMessages.length === 0) {
+      this.syncUiPhaseWithState();
+      this.redrawBattleText();
+      return;
+    }
+
+    this.enterMessagePhase(newMessages);
+  }
+
+  private enterMessagePhase(messages: string[]): void {
+    this.messageQueue = [...messages];
+    this.visibleMessageLines = [];
+    this.uiPhase = "message";
+    this.advanceMessage();
+  }
+
+  private advanceMessage(): void {
+    const nextMessage = this.messageQueue.shift();
+
+    if (nextMessage) {
+      this.visibleMessageLines = [
+        ...this.visibleMessageLines,
+        nextMessage,
+      ].slice(-3);
+      this.redrawBattleText();
+      return;
+    }
+
+    this.exitMessagePhase();
+  }
+
+  private exitMessagePhase(): void {
+    this.visibleMessageLines = [];
+    this.messageQueue = [];
     this.syncUiPhaseWithState();
     this.redrawBattleText();
+  }
+
+  private isMessageFlowActive(): boolean {
+    return this.visibleMessageLines.length > 0 || this.messageQueue.length > 0;
   }
 
   private canAcceptPlayerInput(): boolean {
@@ -650,6 +712,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private buildMessageLines(): string[] {
+    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
+      return [
+        "Messages",
+        ...(this.visibleMessageLines.length > 0
+          ? this.visibleMessageLines
+          : ["No actions yet."]),
+      ];
+    }
+
     const recentMessages = this.battleState?.messages.slice(-3) ?? [];
 
     return [
@@ -663,7 +734,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private buildHintLine(): string {
-    if (!this.battleState || getBattleResult(this.battleState) !== "in_progress") {
+    if (!this.battleState) {
+      return "ESC return field";
+    }
+
+    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
+      return "ENTER/SPACE next message";
+    }
+
+    if (getBattleResult(this.battleState) !== "in_progress") {
       return "ESC return field";
     }
 
@@ -785,6 +864,11 @@ export class BattleScene extends Phaser.Scene {
   private bindBattleInputHandlers(): void {
     this.input.keyboard?.on("keydown-SPACE", () => {
       if (this.uiPhase === "message") {
+        if (this.isMessageFlowActive()) {
+          this.advanceMessage();
+          return;
+        }
+
         this.resolveEnemyTurn();
       }
     });
