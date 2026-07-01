@@ -40,6 +40,10 @@ type BattleUiPhase =
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
+  private worldLayer?: Phaser.GameObjects.Layer;
+  private uiLayer?: Phaser.GameObjects.Layer;
+  private worldCamera?: Phaser.Cameras.Scene2D.Camera;
+  private uiCamera?: Phaser.Cameras.Scene2D.Camera;
   private headerText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
   private messageText?: Phaser.GameObjects.Text;
@@ -62,6 +66,7 @@ export class BattleScene extends Phaser.Scene {
 
   create(): void {
     this.clearBattleInputHandlers();
+    this.setupBattleCameraLayers();
     this.bindBattleInputHandlers();
     this.uiPhase = "command";
     this.selectedCommandIndex = 0;
@@ -109,10 +114,97 @@ export class BattleScene extends Phaser.Scene {
     ];
     this.attackSkill = requireSkillData("S_00");
     this.battleState = createBattleState([player, ...enemies]);
+    this.createBattleWorldObjects();
     this.createBattleTextObjects();
     this.syncUiPhaseWithState();
 
     this.redrawBattleText();
+  }
+
+  private setupBattleCameraLayers(): void {
+    this.cameras.cameras
+      .filter((camera) => camera !== this.cameras.main)
+      .forEach((camera) => this.cameras.remove(camera));
+
+    this.worldLayer = this.add.layer();
+    this.uiLayer = this.add.layer();
+
+    this.worldCamera = this.cameras.main;
+    this.worldCamera.setScroll(0, 0);
+    this.worldCamera.setZoom(1);
+    this.worldCamera.setRotation(0);
+
+    this.uiCamera = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    this.uiCamera.setScroll(0, 0);
+    this.uiCamera.setZoom(1);
+    this.uiCamera.setRotation(0);
+
+    this.worldCamera.ignore(this.uiLayer);
+    this.uiCamera.ignore(this.worldLayer);
+  }
+
+  private createBattleWorldObjects(): void {
+    this.worldLayer?.removeAll(true);
+
+    const background = this.add.rectangle(
+      0,
+      0,
+      this.scale.width,
+      this.scale.height,
+      0x101018,
+    );
+    background.setOrigin(0, 0);
+
+    this.worldLayer?.add(background);
+  }
+
+  private resetBattleCamera(duration = 120): void {
+    if (!this.worldCamera) {
+      return;
+    }
+
+    this.tweens.killTweensOf(this.worldCamera);
+    this.tweens.add({
+      targets: this.worldCamera,
+      scrollX: 0,
+      scrollY: 0,
+      zoom: 1,
+      duration,
+      ease: "Sine.easeOut",
+    });
+  }
+
+  private playBattleImpactCameraEffect(): void {
+    if (!this.worldCamera) {
+      return;
+    }
+
+    this.tweens.killTweensOf(this.worldCamera);
+    this.worldCamera.shake(100, 0.006);
+    this.focusBattleCameraOn(
+      this.scale.width / 2,
+      this.scale.height / 2,
+      1.25,
+      80,
+    );
+    this.time.delayedCall(90, () => {
+      this.resetBattleCamera(120);
+    });
+  }
+
+  private focusBattleCameraOn(
+    x: number,
+    y: number,
+    zoom = 1.15,
+    duration = 160,
+  ): void {
+    if (!this.worldCamera) {
+      return;
+    }
+
+    this.tweens.killTweensOf(this.worldCamera);
+    this.worldCamera.pan(x, y, duration, "Sine.easeOut", true);
+    this.worldCamera.zoomTo(zoom, duration, "Sine.easeOut", true);
   }
 
   private addValidationText(lines: string[]): void {
@@ -125,6 +217,7 @@ export class BattleScene extends Phaser.Scene {
       lineSpacing: 4,
       wordWrap: { width: 288 },
     });
+    this.uiLayer?.add(this.validationText);
   }
 
   private createBattleTextObjects(): void {
@@ -145,13 +238,15 @@ export class BattleScene extends Phaser.Scene {
     fontSize = "9px",
     lineSpacing = 1,
   ): Phaser.GameObjects.Text {
-    return this.add.text(x, y, "", {
+    const text = this.add.text(x, y, "", {
       fontFamily: "monospace",
       fontSize,
       color: "#ffffff",
       lineSpacing,
       wordWrap: { width: wordWrapWidth },
     });
+    this.uiLayer?.add(text);
+    return text;
   }
 
   private clearBattleTextObjects(): void {
@@ -884,6 +979,10 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-ESC", () => {
       this.handleCancel();
     });
+    // Temporary debug trigger for checking world-camera effects.
+    this.input.keyboard?.on("keydown-C", () => {
+      this.playBattleImpactCameraEffect();
+    });
   }
 
   private clearBattleInputHandlers(): void {
@@ -892,5 +991,6 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.removeAllListeners("keydown-DOWN");
     this.input.keyboard?.removeAllListeners("keydown-ENTER");
     this.input.keyboard?.removeAllListeners("keydown-ESC");
+    this.input.keyboard?.removeAllListeners("keydown-C");
   }
 }
