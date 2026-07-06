@@ -9,6 +9,8 @@ export interface CreateBattleActorInput {
   level: number;
   stats: BattleStats;
   skillIds: SkillId[];
+  currentHp?: number;
+  currentSp?: number;
 }
 
 export interface CreateMonsterBattleActorOptions {
@@ -41,8 +43,8 @@ export function createPlayerBattleActor(input: CreateBattleActorInput): BattleAc
     name: input.name,
     level: input.level,
     stats: { ...input.stats },
-    currentHp: input.stats.maxHp,
-    currentSp: input.stats.maxSp,
+    currentHp: clamp(input.currentHp ?? input.stats.maxHp, 0, input.stats.maxHp),
+    currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
     skillIds: [...input.skillIds],
   };
@@ -55,9 +57,13 @@ export function createSummonBattleActor(input: CreateBattleActorInput): BattleAc
     name: input.name,
     level: input.level,
     stats: { ...input.stats },
-    currentHp: input.stats.maxHp,
-    currentSp: input.stats.maxSp,
+    currentHp: clamp(input.currentHp ?? input.stats.maxHp, 0, input.stats.maxHp),
+    currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
     skillIds: [...input.skillIds],
   };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
 }
