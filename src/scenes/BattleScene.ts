@@ -778,6 +778,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    if (skill.effectKind === "damage") {
+      this.playBattleImpactCameraEffect();
+    }
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -812,6 +815,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    if (skill.effectKind === "damage") {
+      this.playBattleImpactCameraEffect();
+    }
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -896,6 +902,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    if (actionPlan.skill.effectKind === "damage") {
+      this.playBattleImpactCameraEffect();
+    }
     this.enterMessagePhaseFromState(previousMessageCount);
   }
 
