@@ -45,6 +45,7 @@ const OPPOSITE_DIRECTIONS: Record<Direction8, Direction8> = {
 };
 
 export class FieldScene extends Phaser.Scene {
+  private field?: FieldDefinition;
   private tileLayer?: Phaser.GameObjects.Layer;
   private lineLayer?: Phaser.GameObjects.Layer;
   private panelLayer?: Phaser.GameObjects.Layer;
@@ -52,6 +53,9 @@ export class FieldScene extends Phaser.Scene {
   private cursorLayer?: Phaser.GameObjects.Layer;
   private uiLayer?: Phaser.GameObjects.Layer;
   private runtimeState?: FieldRuntimeState;
+  private pcMarker?: Phaser.GameObjects.Image;
+  private selectionCursor?: Phaser.GameObjects.Image;
+  private sideUiText?: Phaser.GameObjects.Text;
 
   constructor() {
     super(SceneKeys.Field);
@@ -70,6 +74,7 @@ export class FieldScene extends Phaser.Scene {
       return;
     }
 
+    this.field = field;
     this.runtimeState = this.createFieldRuntimeState(field);
     this.createFieldLayers();
     this.renderField(field, this.runtimeState);
@@ -196,50 +201,30 @@ export class FieldScene extends Phaser.Scene {
     }
 
     const markerPosition = this.getPanelPixelPosition(currentPanel);
-    const markerImage = this.add
+    this.pcMarker = this.add
       .image(markerPosition.x, markerPosition.y, "field_pc_marker")
       .setOrigin(0, 0);
 
-    this.actorLayer?.add(markerImage);
+    this.actorLayer?.add(this.pcMarker);
   }
 
   private renderSelectionCursor(
     field: FieldDefinition,
     runtimeState: FieldRuntimeState,
   ): void {
-    const targetPanelId = runtimeState.selectedTargetPanelId;
-
-    if (!targetPanelId) {
-      return;
-    }
-
-    const targetPanel = this.findPanelById(field, targetPanelId);
-
-    if (!targetPanel) {
-      return;
-    }
-
-    const cursorPosition = this.getPanelPixelPosition(targetPanel);
-    const cursorImage = this.add
-      .image(cursorPosition.x, cursorPosition.y, "field_cursor_select")
+    this.selectionCursor = this.add
+      .image(0, 0, "field_cursor_select")
       .setOrigin(0, 0);
 
-    this.cursorLayer?.add(cursorImage);
+    this.cursorLayer?.add(this.selectionCursor);
+    this.updateSelectionCursorPosition(field, runtimeState);
   }
 
   private renderSideUi(runtimeState: FieldRuntimeState): void {
-    const targetText = runtimeState.selectedTargetPanelId ?? "None";
-    const uiText = this.add.text(
+    this.sideUiText = this.add.text(
       FIELD_AREA_WIDTH + 12,
       16,
-      [
-        runtimeState.fieldId,
-        `Current: ${runtimeState.currentPanelId}`,
-        `Target: ${targetText}`,
-        "",
-        "Movement input next task",
-        "ESC Title",
-      ].join("\n"),
+      this.buildSideUiText(runtimeState),
       {
         fontFamily: "monospace",
         fontSize: "10px",
@@ -249,7 +234,66 @@ export class FieldScene extends Phaser.Scene {
       },
     );
 
-    this.uiLayer?.add(uiText);
+    this.uiLayer?.add(this.sideUiText);
+  }
+
+  private buildSideUiText(runtimeState: FieldRuntimeState): string {
+    const targetText = runtimeState.selectedTargetPanelId ?? "None";
+
+    return [
+      runtimeState.fieldId,
+      `Current: ${runtimeState.currentPanelId}`,
+      `Target: ${targetText}`,
+      "",
+      "Arrow Keys Select",
+      "ENTER Move",
+      "ESC Title",
+    ].join("\n");
+  }
+
+  private updateFieldDynamicObjects(): void {
+    if (!this.field || !this.runtimeState) {
+      return;
+    }
+
+    this.updatePcMarkerPosition(this.field, this.runtimeState);
+    this.updateSelectionCursorPosition(this.field, this.runtimeState);
+    this.sideUiText?.setText(this.buildSideUiText(this.runtimeState));
+  }
+
+  private updatePcMarkerPosition(
+    field: FieldDefinition,
+    runtimeState: FieldRuntimeState,
+  ): void {
+    const currentPanel = this.findPanelById(field, runtimeState.currentPanelId);
+
+    if (!currentPanel) {
+      this.pcMarker?.setVisible(false);
+      return;
+    }
+
+    const markerPosition = this.getPanelPixelPosition(currentPanel);
+    this.pcMarker?.setPosition(markerPosition.x, markerPosition.y);
+    this.pcMarker?.setVisible(true);
+  }
+
+  private updateSelectionCursorPosition(
+    field: FieldDefinition,
+    runtimeState: FieldRuntimeState,
+  ): void {
+    const targetPanelId = runtimeState.selectedTargetPanelId;
+    const targetPanel = targetPanelId
+      ? this.findPanelById(field, targetPanelId)
+      : undefined;
+
+    if (!targetPanel) {
+      this.selectionCursor?.setVisible(false);
+      return;
+    }
+
+    const cursorPosition = this.getPanelPixelPosition(targetPanel);
+    this.selectionCursor?.setPosition(cursorPosition.x, cursorPosition.y);
+    this.selectionCursor?.setVisible(true);
   }
 
   private getPanelAssetId(
@@ -311,6 +355,57 @@ export class FieldScene extends Phaser.Scene {
     );
   }
 
+  private moveTargetSelection(direction: number): void {
+    if (!this.field || !this.runtimeState) {
+      return;
+    }
+
+    const connectedTargets = this.findConnectedTargets(
+      this.field,
+      this.runtimeState.currentPanelId,
+    );
+
+    if (connectedTargets.length === 0) {
+      this.runtimeState.selectedTargetPanelId = undefined;
+      this.updateFieldDynamicObjects();
+      return;
+    }
+
+    const currentTargetIndex = connectedTargets.findIndex(
+      (target) => target.panelId === this.runtimeState?.selectedTargetPanelId,
+    );
+
+    if (currentTargetIndex < 0) {
+      this.runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
+      this.updateFieldDynamicObjects();
+      return;
+    }
+
+    const nextIndex =
+      (currentTargetIndex + direction + connectedTargets.length) %
+      connectedTargets.length;
+
+    this.runtimeState.selectedTargetPanelId =
+      connectedTargets[nextIndex]?.panelId;
+    this.updateFieldDynamicObjects();
+  }
+
+  private moveToSelectedTarget(): void {
+    if (!this.field || !this.runtimeState?.selectedTargetPanelId) {
+      return;
+    }
+
+    this.runtimeState.currentPanelId = this.runtimeState.selectedTargetPanelId;
+
+    const connectedTargets = this.findConnectedTargets(
+      this.field,
+      this.runtimeState.currentPanelId,
+    );
+
+    this.runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
+    this.updateFieldDynamicObjects();
+  }
+
   private showFieldError(): void {
     this.add.text(16, 16, "Missing field data.", {
       fontFamily: "monospace",
@@ -320,12 +415,32 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private bindFieldInputHandlers(): void {
+    this.input.keyboard?.on("keydown-UP", () => {
+      this.moveTargetSelection(-1);
+    });
+    this.input.keyboard?.on("keydown-LEFT", () => {
+      this.moveTargetSelection(-1);
+    });
+    this.input.keyboard?.on("keydown-DOWN", () => {
+      this.moveTargetSelection(1);
+    });
+    this.input.keyboard?.on("keydown-RIGHT", () => {
+      this.moveTargetSelection(1);
+    });
+    this.input.keyboard?.on("keydown-ENTER", () => {
+      this.moveToSelectedTarget();
+    });
     this.input.keyboard?.on("keydown-ESC", () => {
       this.scene.start(SceneKeys.Title);
     });
   }
 
   private clearFieldInputHandlers(): void {
+    this.input.keyboard?.removeAllListeners("keydown-UP");
+    this.input.keyboard?.removeAllListeners("keydown-LEFT");
+    this.input.keyboard?.removeAllListeners("keydown-DOWN");
+    this.input.keyboard?.removeAllListeners("keydown-RIGHT");
+    this.input.keyboard?.removeAllListeners("keydown-ENTER");
     this.input.keyboard?.removeAllListeners("keydown-ESC");
   }
 }
