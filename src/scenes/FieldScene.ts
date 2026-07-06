@@ -77,7 +77,7 @@ export class FieldScene extends Phaser.Scene {
     super(SceneKeys.Field);
   }
 
-  create(_data: FieldSceneData = {}): void {
+  create(data: FieldSceneData = {}): void {
     this.clearFieldInputHandlers();
     this.bindFieldInputHandlers();
 
@@ -92,6 +92,7 @@ export class FieldScene extends Phaser.Scene {
 
     this.field = field;
     this.runtimeState = getOrCreateFieldRuntimeState(field);
+    this.applyBattleResultData(field, this.runtimeState, data);
     this.normalizeSelectedTarget(field, this.runtimeState);
     this.panelImagesById.clear();
     this.isRevealAnimationPlaying = false;
@@ -405,6 +406,35 @@ export class FieldScene extends Phaser.Scene {
     if (!selectedTargetIsConnected) {
       runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
     }
+  }
+
+  private applyBattleResultData(
+    field: FieldDefinition,
+    runtimeState: FieldRuntimeState,
+    data: FieldSceneData,
+  ): void {
+    if (data.battleResult !== "victory") {
+      return;
+    }
+
+    if (data.returnFieldId !== field.id || !data.returnPanelId) {
+      return;
+    }
+
+    const returnPanel = this.findPanelById(field, data.returnPanelId);
+    const returnPanelState = runtimeState.panelStates[data.returnPanelId];
+
+    if (!returnPanel || !returnPanelState) {
+      return;
+    }
+
+    runtimeState.currentPanelId = returnPanel.id;
+    returnPanelState.revealState = "revealed";
+    returnPanelState.cleared = true;
+    runtimeState.selectedTargetPanelId = this.findConnectedTargets(
+      field,
+      returnPanel.id,
+    )[0]?.panelId;
   }
 
   private moveTargetSelection(direction: number): void {
