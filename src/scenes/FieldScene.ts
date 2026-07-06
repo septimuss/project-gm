@@ -17,6 +17,7 @@ import {
   FIELD_SIDE_UI_WIDTH,
   FIELD_TILE_SIZE,
 } from "../game/fieldLayout";
+import { getOrCreateFieldRuntimeState } from "../game/FieldRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 interface ConnectedFieldTarget {
@@ -82,31 +83,12 @@ export class FieldScene extends Phaser.Scene {
     }
 
     this.field = field;
-    this.runtimeState = this.createFieldRuntimeState(field);
+    this.runtimeState = getOrCreateFieldRuntimeState(field);
+    this.normalizeSelectedTarget(field, this.runtimeState);
     this.panelImagesById.clear();
     this.isRevealAnimationPlaying = false;
     this.createFieldLayers();
     this.renderField(field, this.runtimeState);
-  }
-
-  private createFieldRuntimeState(field: FieldDefinition): FieldRuntimeState {
-    const currentPanelId = field.startPanelId;
-    const firstTarget = this.findConnectedTargets(field, currentPanelId)[0];
-
-    return {
-      fieldId: field.id,
-      currentPanelId,
-      selectedTargetPanelId: firstTarget?.panelId,
-      panelStates: Object.fromEntries(
-        field.panels.map((panel) => [
-          panel.id,
-          {
-            revealState: panel.initialRevealState,
-            cleared: false,
-          },
-        ]),
-      ),
-    };
   }
 
   private createFieldLayers(): void {
@@ -398,6 +380,23 @@ export class FieldScene extends Phaser.Scene {
         DIRECTION_ORDER.indexOf(left.direction) -
         DIRECTION_ORDER.indexOf(right.direction),
     );
+  }
+
+  private normalizeSelectedTarget(
+    field: FieldDefinition,
+    runtimeState: FieldRuntimeState,
+  ): void {
+    const connectedTargets = this.findConnectedTargets(
+      field,
+      runtimeState.currentPanelId,
+    );
+    const selectedTargetIsConnected = connectedTargets.some(
+      (target) => target.panelId === runtimeState.selectedTargetPanelId,
+    );
+
+    if (!selectedTargetIsConnected) {
+      runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
+    }
   }
 
   private moveTargetSelection(direction: number): void {
