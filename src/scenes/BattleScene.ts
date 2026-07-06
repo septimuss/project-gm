@@ -37,7 +37,10 @@ import {
   BATTLE_TARGET_CURSOR_OFFSET_Y,
   getBattleActorPosition,
 } from "../game/battleLayout";
-import { getOrCreatePlayerRuntimeState } from "../game/PlayerRuntimeStore";
+import {
+  getOrCreatePlayerRuntimeState,
+  updatePlayerRuntimeState,
+} from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 type PendingSkillSource = "command" | "skill";
@@ -1044,6 +1047,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (battleResult === "victory") {
       this.prepareBattleResultPayload();
+      this.savePlayerRuntimeFromBattleState();
       this.scene.start(SceneKeys.Field, this.battleResultPayload);
       return;
     }
@@ -1051,6 +1055,26 @@ export class BattleScene extends Phaser.Scene {
     if (battleResult === "defeat") {
       this.scene.start(SceneKeys.Title);
     }
+  }
+
+  private savePlayerRuntimeFromBattleState(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const playerData = requirePlayerData("PLAYER_01");
+    const playerActor = this.battleState.actors.find(
+      (actor) => actor.kind === "player",
+    );
+
+    if (!playerActor) {
+      return;
+    }
+
+    updatePlayerRuntimeState(playerData, {
+      currentHp: playerActor.currentHp,
+      currentSp: playerActor.currentSp,
+    });
   }
 
   private redrawBattleText(): void {
