@@ -50,6 +50,37 @@ export const fieldPanelAssets: FieldAssetDefinition[] = [
   },
 ];
 
+export const fieldPanelRevealAssets: FieldAssetDefinition[] = [
+  {
+    id: "field_panel_reveal_battle_01",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_01.png",
+  },
+  {
+    id: "field_panel_reveal_battle_02",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_02.png",
+  },
+  {
+    id: "field_panel_reveal_battle_03",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_03.png",
+  },
+  {
+    id: "field_panel_reveal_battle_04",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_04.png",
+  },
+  {
+    id: "field_panel_reveal_battle_05",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_05.png",
+  },
+  {
+    id: "field_panel_reveal_battle_06",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_06.png",
+  },
+  {
+    id: "field_panel_reveal_battle_07",
+    path: "/assets/field/panels/reveal/battle/field_panel_reveal_battle_07.png",
+  },
+];
+
 export const fieldLineAssets: FieldAssetDefinition[] = [
   { id: "field_line_n", path: "/assets/field/lines/field_line_n.png" },
   { id: "field_line_ne", path: "/assets/field/lines/field_line_ne.png" },
@@ -78,6 +109,7 @@ export const fieldActorAssets: FieldAssetDefinition[] = [
 export const fieldAssets: FieldAssetDefinition[] = [
   ...fieldTileAssets,
   ...fieldPanelAssets,
+  ...fieldPanelRevealAssets,
   ...fieldLineAssets,
   ...fieldCursorAssets,
   ...fieldActorAssets,

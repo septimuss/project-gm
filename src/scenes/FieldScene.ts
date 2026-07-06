@@ -4,7 +4,9 @@ import type {
   Direction8,
   FieldDefinition,
   FieldPanelDefinition,
+  FieldPanelRuntimeState,
   FieldRuntimeState,
+  PanelType,
 } from "../data/types/FieldData";
 import {
   FIELD_AREA_HEIGHT,
@@ -44,6 +46,8 @@ const OPPOSITE_DIRECTIONS: Record<Direction8, Direction8> = {
   NW: "SE",
 };
 
+const REVEAL_FRAME_DURATION_MS = 50;
+
 export class FieldScene extends Phaser.Scene {
   private field?: FieldDefinition;
   private tileLayer?: Phaser.GameObjects.Layer;
@@ -51,11 +55,14 @@ export class FieldScene extends Phaser.Scene {
   private panelLayer?: Phaser.GameObjects.Layer;
   private actorLayer?: Phaser.GameObjects.Layer;
   private cursorLayer?: Phaser.GameObjects.Layer;
+  private revealLayer?: Phaser.GameObjects.Layer;
   private uiLayer?: Phaser.GameObjects.Layer;
   private runtimeState?: FieldRuntimeState;
   private pcMarker?: Phaser.GameObjects.Image;
   private selectionCursor?: Phaser.GameObjects.Image;
   private sideUiText?: Phaser.GameObjects.Text;
+  private panelImagesById = new Map<string, Phaser.GameObjects.Image>();
+  private isRevealAnimationPlaying = false;
 
   constructor() {
     super(SceneKeys.Field);
@@ -76,6 +83,8 @@ export class FieldScene extends Phaser.Scene {
 
     this.field = field;
     this.runtimeState = this.createFieldRuntimeState(field);
+    this.panelImagesById.clear();
+    this.isRevealAnimationPlaying = false;
     this.createFieldLayers();
     this.renderField(field, this.runtimeState);
   }
@@ -106,6 +115,7 @@ export class FieldScene extends Phaser.Scene {
     this.panelLayer = this.add.layer();
     this.actorLayer = this.add.layer();
     this.cursorLayer = this.add.layer();
+    this.revealLayer = this.add.layer();
     this.uiLayer = this.add.layer();
   }
 
@@ -186,6 +196,7 @@ export class FieldScene extends Phaser.Scene {
         )
         .setOrigin(0, 0);
 
+      this.panelImagesById.set(panel.id, panelImage);
       this.panelLayer?.add(panelImage);
     }
   }
@@ -239,11 +250,17 @@ export class FieldScene extends Phaser.Scene {
 
   private buildSideUiText(runtimeState: FieldRuntimeState): string {
     const targetText = runtimeState.selectedTargetPanelId ?? "None";
+    const currentPanelState =
+      runtimeState.panelStates[runtimeState.currentPanelId];
+    const stateText = this.isRevealAnimationPlaying
+      ? "revealing"
+      : (currentPanelState?.revealState ?? "unknown");
 
     return [
       runtimeState.fieldId,
       `Current: ${runtimeState.currentPanelId}`,
       `Target: ${targetText}`,
+      `State: ${stateText}`,
       "",
       "Arrow Keys Select",
       "ENTER Move",
@@ -313,6 +330,22 @@ export class FieldScene extends Phaser.Scene {
     return `field_panel_${panel.type}`;
   }
 
+  private updatePanelVisual(panelId: string): void {
+    if (!this.field || !this.runtimeState) {
+      return;
+    }
+
+    const panel = this.getPanelById(panelId);
+    const panelImage = this.panelImagesById.get(panelId);
+
+    if (!panel || !panelImage) {
+      return;
+    }
+
+    panelImage.setTexture(this.getPanelAssetId(panel, this.runtimeState));
+    panelImage.setVisible(true);
+  }
+
   private getPanelPixelPosition(panel: FieldPanelDefinition): Phaser.Math.Vector2 {
     return new Phaser.Math.Vector2(
       FIELD_ORIGIN_X + panel.gridX * FIELD_TILE_SIZE + FIELD_PANEL_OFFSET,
@@ -325,6 +358,18 @@ export class FieldScene extends Phaser.Scene {
     panelId: string,
   ): FieldPanelDefinition | undefined {
     return field.panels.find((panel) => panel.id === panelId);
+  }
+
+  private getPanelById(panelId: string): FieldPanelDefinition | undefined {
+    return this.field
+      ? this.findPanelById(this.field, panelId)
+      : undefined;
+  }
+
+  private getPanelState(
+    panelId: string,
+  ): FieldPanelRuntimeState | undefined {
+    return this.runtimeState?.panelStates[panelId];
   }
 
   private findConnectedTargets(
@@ -356,7 +401,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private moveTargetSelection(direction: number): void {
-    if (!this.field || !this.runtimeState) {
+    if (!this.field || !this.runtimeState || this.isRevealAnimationPlaying) {
       return;
     }
 
@@ -391,11 +436,41 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private moveToSelectedTarget(): void {
-    if (!this.field || !this.runtimeState?.selectedTargetPanelId) {
+    if (
+      !this.field ||
+      !this.runtimeState?.selectedTargetPanelId ||
+      this.isRevealAnimationPlaying
+    ) {
       return;
     }
 
-    this.runtimeState.currentPanelId = this.runtimeState.selectedTargetPanelId;
+    const targetPanelId = this.runtimeState.selectedTargetPanelId;
+    this.runtimeState.currentPanelId = targetPanelId;
+    this.updatePcMarkerPosition(this.field, this.runtimeState);
+
+    const targetPanelState = this.getPanelState(targetPanelId);
+
+    if (targetPanelState?.revealState === "hidden") {
+      this.isRevealAnimationPlaying = true;
+      this.runtimeState.selectedTargetPanelId = undefined;
+      this.updateSelectionCursorPosition(this.field, this.runtimeState);
+      this.sideUiText?.setText(this.buildSideUiText(this.runtimeState));
+      this.revealPanel(targetPanelId, () => {
+        this.refreshTargetsAfterMove();
+        this.isRevealAnimationPlaying = false;
+        this.updateFieldDynamicObjects();
+      });
+      return;
+    }
+
+    this.refreshTargetsAfterMove();
+    this.updateFieldDynamicObjects();
+  }
+
+  private refreshTargetsAfterMove(): void {
+    if (!this.field || !this.runtimeState) {
+      return;
+    }
 
     const connectedTargets = this.findConnectedTargets(
       this.field,
@@ -403,7 +478,137 @@ export class FieldScene extends Phaser.Scene {
     );
 
     this.runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
-    this.updateFieldDynamicObjects();
+  }
+
+  private revealPanel(panelId: string, onComplete: () => void): void {
+    const panel = this.getPanelById(panelId);
+    const panelState = this.getPanelState(panelId);
+
+    if (!panel || !panelState || panelState.revealState === "revealed") {
+      onComplete();
+      return;
+    }
+
+    console.log("Reveal requested", {
+      panelId,
+      panelType: panel.type,
+      revealState: panelState.revealState,
+    });
+
+    const revealFrameKeys = this.getPanelRevealFrameKeys(panel.type);
+
+    if (!revealFrameKeys) {
+      console.log("Instant reveal", {
+        panelId: panel.id,
+        panelType: panel.type,
+      });
+      panelState.revealState = "revealed";
+      this.updatePanelVisual(panelId);
+      console.log("Reveal complete", {
+        panelId: panel.id,
+      });
+      onComplete();
+      return;
+    }
+
+    this.playBattlePanelRevealAnimation(panel, () => {
+      panelState.revealState = "revealed";
+      this.updatePanelVisual(panelId);
+      console.log("Reveal complete", {
+        panelId: panel.id,
+      });
+      onComplete();
+    });
+  }
+
+  private playBattlePanelRevealAnimation(
+    panel: FieldPanelDefinition,
+    onComplete: () => void,
+  ): void {
+    const revealFrameKeys = this.getPanelRevealFrameKeys(panel.type);
+    const panelImage = this.panelImagesById.get(panel.id);
+
+    if (!revealFrameKeys) {
+      onComplete();
+      return;
+    }
+
+    const missingFrameKeys = revealFrameKeys.filter(
+      (frameKey) => !this.textures.exists(frameKey),
+    );
+
+    if (missingFrameKeys.length > 0) {
+      console.warn("Missing reveal animation frames", missingFrameKeys);
+      console.log("Instant reveal", {
+        panelId: panel.id,
+        panelType: panel.type,
+      });
+      onComplete();
+      return;
+    }
+
+    console.log("Playing battle reveal animation", {
+      panelId: panel.id,
+      frameKeys: revealFrameKeys,
+    });
+
+    panelImage?.setVisible(false);
+
+    const revealImage = this.add
+      .image(
+        FIELD_ORIGIN_X + panel.gridX * FIELD_TILE_SIZE,
+        FIELD_ORIGIN_Y + panel.gridY * FIELD_TILE_SIZE,
+        revealFrameKeys[0],
+      )
+      .setOrigin(0, 0);
+    revealImage.setDepth(100);
+
+    this.revealLayer?.add(revealImage);
+
+    let frameIndex = 0;
+
+    console.log("Reveal frame", {
+      panelId: panel.id,
+      frameKey: revealFrameKeys[frameIndex],
+    });
+
+    const timer = this.time.addEvent({
+      delay: REVEAL_FRAME_DURATION_MS,
+      repeat: revealFrameKeys.length - 1,
+      callback: () => {
+        frameIndex += 1;
+        const frameKey = revealFrameKeys[frameIndex];
+
+        if (!frameKey) {
+          timer.remove(false);
+          revealImage.destroy();
+          onComplete();
+          return;
+        }
+
+        console.log("Reveal frame", {
+          panelId: panel.id,
+          frameKey,
+        });
+        revealImage.setTexture(frameKey);
+      },
+    });
+  }
+
+  private getPanelRevealFrameKeys(panelType: PanelType): string[] | undefined {
+    if (panelType !== "battle") {
+      return undefined;
+    }
+
+    return [
+      "field_panel_reveal_battle_01",
+      "field_panel_reveal_battle_02",
+      "field_panel_reveal_battle_03",
+      "field_panel_reveal_battle_04",
+      "field_panel_reveal_battle_05",
+      "field_panel_reveal_battle_06",
+      "field_panel_reveal_battle_07",
+    ];
   }
 
   private showFieldError(): void {
