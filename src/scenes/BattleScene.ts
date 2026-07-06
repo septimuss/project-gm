@@ -325,6 +325,11 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleConfirm(): void {
+    if (this.uiPhase === "battle_end") {
+      this.confirmBattleEnd();
+      return;
+    }
+
     if (this.uiPhase === "message") {
       if (this.isMessageFlowActive()) {
         this.advanceMessage();
@@ -349,6 +354,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleCancel(): void {
+    if (this.uiPhase === "battle_end") {
+      return;
+    }
+
     if (this.uiPhase === "message" && this.isMessageFlowActive()) {
       return;
     }
@@ -804,6 +813,24 @@ export class BattleScene extends Phaser.Scene {
     this.uiPhase = this.canAcceptPlayerInput() ? "command" : "message";
   }
 
+  private confirmBattleEnd(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const battleResult = getBattleResult(this.battleState);
+
+    if (battleResult === "victory") {
+      this.prepareBattleResultPayload();
+      this.scene.start(SceneKeys.Field, this.battleResultPayload);
+      return;
+    }
+
+    if (battleResult === "defeat") {
+      this.scene.start(SceneKeys.Title);
+    }
+  }
+
   private redrawBattleText(): void {
     if (!this.battleState) {
       return;
@@ -901,8 +928,14 @@ export class BattleScene extends Phaser.Scene {
       return "ENTER/SPACE next message";
     }
 
-    if (getBattleResult(this.battleState) !== "in_progress") {
-      return "ESC return field";
+    const battleResult = getBattleResult(this.battleState);
+
+    if (battleResult === "victory") {
+      return "ENTER return field";
+    }
+
+    if (battleResult === "defeat") {
+      return "ENTER return title";
     }
 
     if (this.isCommandMenuActive()) {
@@ -1022,6 +1055,11 @@ export class BattleScene extends Phaser.Scene {
 
   private bindBattleInputHandlers(): void {
     this.input.keyboard?.on("keydown-SPACE", () => {
+      if (this.uiPhase === "battle_end") {
+        this.confirmBattleEnd();
+        return;
+      }
+
       if (this.uiPhase === "message") {
         if (this.isMessageFlowActive()) {
           this.advanceMessage();
