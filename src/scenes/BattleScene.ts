@@ -1301,10 +1301,6 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-ESC", () => {
       this.handleCancel();
     });
-    // Temporary debug trigger for checking world-camera effects.
-    this.input.keyboard?.on("keydown-C", () => {
-      this.playBattleImpactCameraEffect();
-    });
   }
 
   private clearBattleInputHandlers(): void {
@@ -1313,6 +1309,5 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.removeAllListeners("keydown-DOWN");
     this.input.keyboard?.removeAllListeners("keydown-ENTER");
     this.input.keyboard?.removeAllListeners("keydown-ESC");
-    this.input.keyboard?.removeAllListeners("keydown-C");
   }
 }
