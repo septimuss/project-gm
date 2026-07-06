@@ -7,8 +7,11 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
+    const centerX = 320;
+    const centerY = 180;
+
     this.add
-      .text(160, 80, "PROJECT-GM", {
+      .text(centerX, centerY - 55, "PROJECT-GM", {
         fontFamily: "monospace",
         fontSize: "24px",
         color: "#ffffff",
@@ -16,7 +19,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(160, 130, "Phaser 3 + TypeScript", {
+      .text(centerX, centerY - 5, "Phaser 3 + TypeScript", {
         fontFamily: "monospace",
         fontSize: "12px",
         color: "#ffcc66",
@@ -24,7 +27,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(160, 155, "Press Enter", {
+      .text(centerX, centerY + 25, "Press Enter", {
         fontFamily: "monospace",
         fontSize: "10px",
         color: "#aaaaaa",

@@ -22,10 +22,12 @@ import {
 } from "../core/battle/BattleState";
 import { getSelectableTargetsForSkill } from "../core/battle/BattleTargeting";
 import {
+  requireEncounterData,
   requireMonsterData,
   requirePlayerData,
   requireSkillData,
 } from "../data/DataRegistry";
+import type { EncounterData } from "../data/types/EncounterData";
 import type { SkillData } from "../data/types/SkillData";
 import { validateChapter1Data } from "../data/validateData";
 import { SceneKeys } from "../game/SceneKeys";
@@ -37,6 +39,17 @@ type BattleUiPhase =
   | "target_select"
   | "message"
   | "battle_end";
+
+interface BattleSceneData {
+  encounterId?: string;
+}
+
+interface BattleResultPayload {
+  battleResult: "victory" | "defeat";
+  encounterId: string;
+}
+
+const DEFAULT_ENCOUNTER_ID = "ENC_001";
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
@@ -59,12 +72,14 @@ export class BattleScene extends Phaser.Scene {
   private pendingSkillSource?: PendingSkillSource;
   private messageQueue: string[] = [];
   private visibleMessageLines: string[] = [];
+  private encounterId = DEFAULT_ENCOUNTER_ID;
+  private battleResultPayload?: BattleResultPayload;
 
   constructor() {
     super(SceneKeys.Battle);
   }
 
-  create(): void {
+  create(data: BattleSceneData = {}): void {
     this.clearBattleInputHandlers();
     this.setupBattleCameraLayers();
     this.bindBattleInputHandlers();
@@ -76,6 +91,8 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkillSource = undefined;
     this.messageQueue = [];
     this.visibleMessageLines = [];
+    this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
+    this.battleResultPayload = undefined;
     const validationErrors = validateChapter1Data();
 
     if (validationErrors.length > 0) {
@@ -97,21 +114,8 @@ export class BattleScene extends Phaser.Scene {
       stats: playerData.stats,
       skillIds: playerData.skillIds,
     });
-    const goblinData = requireMonsterData("MON_02");
-    const enemies = [
-      createMonsterBattleActor(goblinData, {
-        id: "MON_02_A",
-        name: `${goblinData.name} A`,
-      }),
-      createMonsterBattleActor(goblinData, {
-        id: "MON_02_B",
-        name: `${goblinData.name} B`,
-      }),
-      createMonsterBattleActor(goblinData, {
-        id: "MON_02_C",
-        name: `${goblinData.name} C`,
-      }),
-    ];
+    const encounter = requireEncounterData(this.encounterId);
+    const enemies = this.createEnemiesFromEncounter(encounter);
     this.attackSkill = requireSkillData("S_00");
     this.battleState = createBattleState([player, ...enemies]);
     this.createBattleWorldObjects();
@@ -119,6 +123,39 @@ export class BattleScene extends Phaser.Scene {
     this.syncUiPhaseWithState();
 
     this.redrawBattleText();
+  }
+
+  private createEnemiesFromEncounter(encounter: EncounterData): BattleActor[] {
+    const entries = encounter.enemies.flatMap((entry) =>
+      Array.from({ length: entry.count ?? 1 }, () => entry.monsterId),
+    );
+    const monsterTotals = entries.reduce<Map<string, number>>((totals, id) => {
+      totals.set(id, (totals.get(id) ?? 0) + 1);
+      return totals;
+    }, new Map<string, number>());
+    const monsterIndexes = new Map<string, number>();
+
+    return entries.map((monsterId) => {
+      const monsterData = requireMonsterData(monsterId);
+      const nextIndex = (monsterIndexes.get(monsterId) ?? 0) + 1;
+      monsterIndexes.set(monsterId, nextIndex);
+
+      const needsSuffix = (monsterTotals.get(monsterId) ?? 0) > 1;
+      const suffix = this.getEnemyNameSuffix(nextIndex);
+
+      return createMonsterBattleActor(monsterData, {
+        id: `${monsterId}_${nextIndex}`,
+        name: needsSuffix ? `${monsterData.name} ${suffix}` : monsterData.name,
+      });
+    });
+  }
+
+  private getEnemyNameSuffix(index: number): string {
+    if (index >= 1 && index <= 26) {
+      return String.fromCharCode(64 + index);
+    }
+
+    return index.toString();
   }
 
   private setupBattleCameraLayers(): void {
@@ -224,11 +261,11 @@ export class BattleScene extends Phaser.Scene {
     this.validationText?.destroy();
     this.clearBattleTextObjects();
 
-    this.headerText = this.createBattleText(8, 8, 304);
-    this.statusText = this.createBattleText(8, 42, 304);
-    this.messageText = this.createBattleText(8, 114, 304);
-    this.menuText = this.createBattleText(8, 164, 304, "8px", 0);
-    this.hintText = this.createBattleText(8, 224, 304, "8px", 0);
+    this.headerText = this.createBattleText(16, 16, 300);
+    this.statusText = this.createBattleText(16, 56, 320);
+    this.messageText = this.createBattleText(16, 180, 320);
+    this.menuText = this.createBattleText(360, 56, 240, "9px", 0);
+    this.hintText = this.createBattleText(16, 328, 600, "9px", 0);
   }
 
   private createBattleText(
@@ -750,6 +787,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (getBattleResult(this.battleState) !== "in_progress") {
+      this.prepareBattleResultPayload();
       this.uiPhase = "battle_end";
       return;
     }
@@ -777,6 +815,21 @@ export class BattleScene extends Phaser.Scene {
     this.messageText?.setText(this.buildMessageLines().join("\n"));
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
+  }
+
+  private prepareBattleResultPayload(): void {
+    if (!this.battleState || this.battleResultPayload) {
+      return;
+    }
+
+    const battleResult = getBattleResult(this.battleState);
+
+    if (battleResult === "victory" || battleResult === "defeat") {
+      this.battleResultPayload = {
+        battleResult,
+        encounterId: this.encounterId,
+      };
+    }
   }
 
   private buildHeaderLines(): string[] {

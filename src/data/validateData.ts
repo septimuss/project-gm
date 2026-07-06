@@ -1,4 +1,10 @@
-import { chapter1Monsters, chapter1Player, chapter1Skills } from "./chapter1";
+import {
+  chapter1Encounters,
+  chapter1Monsters,
+  chapter1Player,
+  chapter1Skills,
+} from "./chapter1";
+import type { EncounterData } from "./types/EncounterData";
 import type { MonsterData } from "./types/MonsterData";
 import type { PlayerData } from "./types/PlayerData";
 import type { SkillData } from "./types/SkillData";
@@ -7,11 +13,12 @@ import type { SkillId } from "./types/ids";
 export function validateChapter1Data(): string[] {
   const errors: string[] = [];
   const skillIds = collectUniqueSkillIds(chapter1Skills, errors);
+  const monsterIds = collectUniqueMonsterIds(chapter1Monsters, errors);
 
-  collectUniqueMonsterIds(chapter1Monsters, errors);
   validatePlayerSkillReferences(chapter1Player, skillIds, errors);
   validateMonsterSkillReferences(chapter1Monsters, skillIds, errors);
   validateMonsterAiPatterns(chapter1Monsters, skillIds, errors);
+  validateEncounters(chapter1Encounters, monsterIds, errors);
 
   return errors;
 }
@@ -37,7 +44,7 @@ function collectUniqueSkillIds(
 function collectUniqueMonsterIds(
   monsters: MonsterData[],
   errors: string[],
-): void {
+): Set<string> {
   const monsterIds = new Set<string>();
 
   for (const monster of monsters) {
@@ -47,6 +54,46 @@ function collectUniqueMonsterIds(
     }
 
     monsterIds.add(monster.id);
+  }
+
+  return monsterIds;
+}
+
+function validateEncounters(
+  encounters: EncounterData[],
+  monsterIds: Set<string>,
+  errors: string[],
+): void {
+  const encounterIds = new Set<string>();
+
+  for (const encounter of encounters) {
+    if (encounterIds.has(encounter.id)) {
+      errors.push(`Duplicate encounter id: ${encounter.id}`);
+      continue;
+    }
+
+    encounterIds.add(encounter.id);
+
+    if (encounter.enemies.length === 0) {
+      errors.push(`${encounter.id} must contain at least one enemy entry`);
+    }
+
+    for (const enemy of encounter.enemies) {
+      if (!monsterIds.has(enemy.monsterId)) {
+        errors.push(
+          `${encounter.id} references missing monster id: ${enemy.monsterId}`,
+        );
+      }
+
+      if (
+        enemy.count !== undefined &&
+        (!Number.isInteger(enemy.count) || enemy.count <= 0)
+      ) {
+        errors.push(
+          `${encounter.id} has invalid enemy count for ${enemy.monsterId}: ${enemy.count}`,
+        );
+      }
+    }
   }
 }
 

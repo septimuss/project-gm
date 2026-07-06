@@ -5,8 +5,8 @@ import { TitleScene } from "../scenes/TitleScene";
 import { FieldScene } from "../scenes/FieldScene";
 import { BattleScene } from "../scenes/BattleScene";
 
-export const GAME_WIDTH = 320;
-export const GAME_HEIGHT = 240;
+export const GAME_WIDTH = 640;
+export const GAME_HEIGHT = 360;
 
 export const gameConfig: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
