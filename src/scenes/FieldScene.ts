@@ -466,12 +466,14 @@ export class FieldScene extends Phaser.Scene {
         this.refreshTargetsAfterMove();
         this.isRevealAnimationPlaying = false;
         this.updateFieldDynamicObjects();
+        this.tryStartBattleFromCurrentPanel();
       });
       return;
     }
 
     this.refreshTargetsAfterMove();
     this.updateFieldDynamicObjects();
+    this.tryStartBattleFromCurrentPanel();
   }
 
   private refreshTargetsAfterMove(): void {
@@ -485,6 +487,37 @@ export class FieldScene extends Phaser.Scene {
     );
 
     this.runtimeState.selectedTargetPanelId = connectedTargets[0]?.panelId;
+  }
+
+  private tryStartBattleFromCurrentPanel(): boolean {
+    if (!this.field || !this.runtimeState) {
+      return false;
+    }
+
+    const panel = this.getPanelById(this.runtimeState.currentPanelId);
+
+    if (!panel || (panel.type !== "battle" && panel.type !== "boss")) {
+      return false;
+    }
+
+    const panelState = this.getPanelState(panel.id);
+
+    if (
+      !panelState ||
+      panelState.revealState !== "revealed" ||
+      panelState.cleared ||
+      !panel.encounterId
+    ) {
+      return false;
+    }
+
+    this.scene.start(SceneKeys.Battle, {
+      encounterId: panel.encounterId,
+      returnFieldId: this.field.id,
+      returnPanelId: panel.id,
+    });
+
+    return true;
   }
 
   private revealPanel(panelId: string, onComplete: () => void): void {
