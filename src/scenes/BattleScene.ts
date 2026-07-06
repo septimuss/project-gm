@@ -34,6 +34,7 @@ import { validateChapter1Data } from "../data/validateData";
 import {
   BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
   BATTLE_ACTOR_PLACEHOLDER_WIDTH,
+  BATTLE_TARGET_CURSOR_OFFSET_Y,
   getBattleActorPosition,
 } from "../game/battleLayout";
 import { SceneKeys } from "../game/SceneKeys";
@@ -71,6 +72,7 @@ export class BattleScene extends Phaser.Scene {
   private actorBodyById = new Map<string, Phaser.GameObjects.Rectangle>();
   private actorNameTextById = new Map<string, Phaser.GameObjects.Text>();
   private actorHpTextById = new Map<string, Phaser.GameObjects.Text>();
+  private targetCursor?: Phaser.GameObjects.Triangle;
   private headerText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
   private messageText?: Phaser.GameObjects.Text;
@@ -204,6 +206,7 @@ export class BattleScene extends Phaser.Scene {
     this.actorBodyById.clear();
     this.actorNameTextById.clear();
     this.actorHpTextById.clear();
+    this.targetCursor = undefined;
 
     const background = this.add.rectangle(
       0,
@@ -216,6 +219,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.worldLayer?.add(background);
     this.createBattleActorPlaceholders();
+    this.createTargetCursor();
     this.refreshBattleActorVisuals();
   }
 
@@ -302,6 +306,49 @@ export class BattleScene extends Phaser.Scene {
     }
 
     return actor.kind === "boss" ? 0x7a2f7a : 0x8a3f2b;
+  }
+
+  private createTargetCursor(): void {
+    this.targetCursor = this.add.triangle(0, 0, 0, 0, 16, 0, 8, 10, 0xffcc66);
+    this.targetCursor.setOrigin(0.5);
+    this.targetCursor.setVisible(false);
+    this.worldLayer?.add(this.targetCursor);
+  }
+
+  private updateTargetCursor(): void {
+    if (
+      this.uiPhase !== "target_select" ||
+      !this.pendingSkill ||
+      !this.targetCursor
+    ) {
+      this.hideTargetCursor();
+      return;
+    }
+
+    const targets = this.getSelectableTargets(this.pendingSkill);
+    const target = targets[this.selectedTargetIndex];
+
+    if (!target) {
+      this.hideTargetCursor();
+      return;
+    }
+
+    const container = this.actorContainersById.get(target.id);
+
+    if (!container) {
+      this.hideTargetCursor();
+      return;
+    }
+
+    this.targetCursor.setPosition(
+      container.x,
+      container.y + BATTLE_TARGET_CURSOR_OFFSET_Y,
+    );
+    this.targetCursor.setVisible(true);
+  }
+
+  private hideTargetCursor(): void {
+    this.targetCursor?.setVisible(false);
   }
 
   private resetBattleCamera(duration = 120): void {
@@ -476,6 +523,7 @@ export class BattleScene extends Phaser.Scene {
       this.pendingSkill = undefined;
       this.pendingSkillSource = undefined;
       this.selectedTargetIndex = 0;
+      this.hideTargetCursor();
       this.redrawBattleText();
       return;
     }
@@ -518,6 +566,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.selectedTargetIndex =
       (this.selectedTargetIndex + direction + targetCount) % targetCount;
+    this.updateTargetCursor();
     this.redrawBattleText();
   }
 
@@ -594,6 +643,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (!this.pendingSkill) {
       this.uiPhase = "skill_select";
+      this.hideTargetCursor();
       this.redrawBattleText();
       return;
     }
@@ -605,6 +655,7 @@ export class BattleScene extends Phaser.Scene {
       this.pendingSkill = undefined;
       this.pendingSkillSource = undefined;
       this.selectedTargetIndex = 0;
+      this.hideTargetCursor();
       this.redrawBattleText();
       return;
     }
@@ -615,6 +666,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    this.hideTargetCursor();
     this.resolvePlayerSkill(this.pendingSkill, defender);
   }
 
@@ -651,6 +703,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkillSource = source;
     this.selectedTargetIndex = 0;
     this.uiPhase = "target_select";
+    this.updateTargetCursor();
     this.redrawBattleText();
   }
 
@@ -958,6 +1011,7 @@ export class BattleScene extends Phaser.Scene {
     this.messageText?.setText(this.buildMessageLines().join("\n"));
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
+    this.updateTargetCursor();
   }
 
   private prepareBattleResultPayload(): void {
