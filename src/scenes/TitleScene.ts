@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { clearFieldRuntimeStates } from "../game/FieldRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 export class TitleScene extends Phaser.Scene {
@@ -35,6 +36,7 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.input.keyboard?.once("keydown-ENTER", () => {
+      clearFieldRuntimeStates();
       this.scene.start(SceneKeys.Field);
     });
   }
