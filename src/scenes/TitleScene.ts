@@ -1,5 +1,7 @@
 import Phaser from "phaser";
+import { requirePlayerData } from "../data/DataRegistry";
 import { clearFieldRuntimeStates } from "../game/FieldRuntimeStore";
+import { resetPlayerRuntimeState } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 export class TitleScene extends Phaser.Scene {
@@ -36,7 +38,10 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.input.keyboard?.once("keydown-ENTER", () => {
+      const playerData = requirePlayerData("PLAYER_01");
+
       clearFieldRuntimeStates();
+      resetPlayerRuntimeState(playerData);
       this.scene.start(SceneKeys.Field);
     });
   }
