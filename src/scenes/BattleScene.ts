@@ -37,6 +37,7 @@ import {
   BATTLE_TARGET_CURSOR_OFFSET_Y,
   getBattleActorPosition,
 } from "../game/battleLayout";
+import { getOrCreatePlayerRuntimeState } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 type PendingSkillSource = "command" | "skill";
@@ -127,12 +128,15 @@ export class BattleScene extends Phaser.Scene {
     }
 
     const playerData = requirePlayerData("PLAYER_01");
+    const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
     const player = createPlayerBattleActor({
       id: playerData.id,
       name: playerData.name,
       level: playerData.level,
       stats: playerData.stats,
       skillIds: playerData.skillIds,
+      currentHp: playerRuntimeState.currentHp,
+      currentSp: playerRuntimeState.currentSp,
     });
     const encounter = requireEncounterData(this.encounterId);
     const enemies = this.createEnemiesFromEncounter(encounter);
