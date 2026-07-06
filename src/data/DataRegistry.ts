@@ -4,7 +4,9 @@ import {
   chapter1Player,
   chapter1Skills,
 } from "./chapter1";
+import { testFields } from "./field";
 import type { EncounterData } from "./types/EncounterData";
+import type { FieldDefinition, FieldId } from "./types/FieldData";
 import type { MonsterData, MonsterDataId } from "./types/MonsterData";
 import type { PlayerData } from "./types/PlayerData";
 import type { SkillData } from "./types/SkillData";
@@ -24,6 +26,10 @@ const playerDataById = new Map<PlayerId, PlayerData>([
 
 const encounterDataById = new Map<string, EncounterData>(
   chapter1Encounters.map((encounter) => [encounter.id, encounter]),
+);
+
+const fieldDataById = new Map<FieldId, FieldDefinition>(
+  testFields.map((field) => [field.id, field]),
 );
 
 export function getSkillData(id: SkillId): SkillData | undefined {
@@ -80,4 +86,18 @@ export function requireEncounterData(id: string): EncounterData {
   }
 
   return encounter;
+}
+
+export function getFieldData(id: FieldId): FieldDefinition | undefined {
+  return fieldDataById.get(id);
+}
+
+export function requireFieldData(id: FieldId): FieldDefinition {
+  const field = getFieldData(id);
+
+  if (!field) {
+    throw new Error(`Missing field data for id: ${id}`);
+  }
+
+  return field;
 }

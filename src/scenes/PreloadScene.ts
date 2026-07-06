@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { fieldAssets } from "../data/field";
 import { SceneKeys } from "../game/SceneKeys";
 
 export class PreloadScene extends Phaser.Scene {
@@ -7,7 +8,9 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Later: load images, audio, JSON data here.
+    fieldAssets.forEach((asset) => {
+      this.load.image(asset.id, asset.path);
+    });
   }
 
   create(): void {
