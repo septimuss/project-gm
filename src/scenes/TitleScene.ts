@@ -37,7 +37,9 @@ export class TitleScene extends Phaser.Scene {
 
     this.input.keyboard?.once("keydown-ENTER", () => {
       resetVerticalSliceRuntime();
-      this.scene.start(SceneKeys.Field);
+      this.scene.start(SceneKeys.Field, {
+        startMode: "new_game",
+      });
     });
   }
 }

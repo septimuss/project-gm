@@ -18,7 +18,10 @@ import {
   FIELD_SIDE_UI_WIDTH,
   FIELD_TILE_SIZE,
 } from "../game/fieldLayout";
-import { getOrCreateFieldRuntimeState } from "../game/FieldRuntimeStore";
+import {
+  getOrCreateFieldRuntimeState,
+  resetFieldRuntimeState,
+} from "../game/FieldRuntimeStore";
 import { getOrCreatePlayerRuntimeState } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
@@ -28,6 +31,7 @@ interface ConnectedFieldTarget {
 }
 
 interface FieldSceneData {
+  startMode?: "new_game" | "return_from_battle";
   battleResult?: "victory" | "defeat";
   encounterId?: string;
   returnFieldId?: FieldId;
@@ -93,8 +97,15 @@ export class FieldScene extends Phaser.Scene {
     }
 
     this.field = field;
-    this.runtimeState = getOrCreateFieldRuntimeState(field);
-    this.applyBattleResultData(field, this.runtimeState, data);
+    this.runtimeState =
+      data.startMode === "new_game"
+        ? resetFieldRuntimeState(field)
+        : getOrCreateFieldRuntimeState(field);
+
+    if (data.startMode !== "new_game") {
+      this.applyBattleResultData(field, this.runtimeState, data);
+    }
+
     this.normalizeSelectedTarget(field, this.runtimeState);
     this.panelImagesById.clear();
     this.isRevealAnimationPlaying = false;
