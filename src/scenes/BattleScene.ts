@@ -273,8 +273,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const activeActor = getActiveActor(this.battleState);
-
     this.battleState.actors.forEach((actor) => {
       const container = this.actorContainersById.get(actor.id);
       const body = this.actorBodyById.get(actor.id);
@@ -286,11 +284,9 @@ export class BattleScene extends Phaser.Scene {
       }
 
       const defeated = isActorDefeated(actor);
-      const active = activeActor?.id === actor.id;
 
       container.setAlpha(defeated ? 0.45 : 1);
       body.setFillStyle(this.getActorBodyColor(actor), defeated ? 0.45 : 1);
-      body.setStrokeStyle(active ? 3 : 2, active ? 0xffcc66 : 0xffffff, 0.75);
       nameText.setText(actor.isGuarding ? `${actor.name} Guard` : actor.name);
       hpText.setText(
         defeated
@@ -298,6 +294,54 @@ export class BattleScene extends Phaser.Scene {
           : `HP ${actor.currentHp}/${actor.stats.maxHp}`,
       );
     });
+
+    this.updateActorVisualStates();
+  }
+
+  private updateActorVisualStates(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+    const selectedTarget = this.getSelectedTargetActor();
+
+    this.battleState.actors.forEach((actor) => {
+      const body = this.actorBodyById.get(actor.id);
+
+      if (!body) {
+        return;
+      }
+
+      const defeated = isActorDefeated(actor);
+      const active = activeActor?.id === actor.id;
+      const selected = selectedTarget?.id === actor.id;
+
+      if (defeated) {
+        body.setStrokeStyle(2, 0xffffff, 0.35);
+        return;
+      }
+
+      if (selected) {
+        body.setStrokeStyle(4, 0x66e6ff, 1);
+        return;
+      }
+
+      if (active) {
+        body.setStrokeStyle(3, 0xffcc66, 0.95);
+        return;
+      }
+
+      body.setStrokeStyle(2, 0xffffff, 0.45);
+    });
+  }
+
+  private getSelectedTargetActor(): BattleActor | undefined {
+    if (this.uiPhase !== "target_select" || !this.pendingSkill) {
+      return undefined;
+    }
+
+    return this.getSelectableTargets(this.pendingSkill)[this.selectedTargetIndex];
   }
 
   private getActorBodyColor(actor: BattleActor): number {
@@ -567,6 +611,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex =
       (this.selectedTargetIndex + direction + targetCount) % targetCount;
     this.updateTargetCursor();
+    this.updateActorVisualStates();
     this.redrawBattleText();
   }
 
@@ -704,6 +749,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.uiPhase = "target_select";
     this.updateTargetCursor();
+    this.updateActorVisualStates();
     this.redrawBattleText();
   }
 
@@ -961,16 +1007,19 @@ export class BattleScene extends Phaser.Scene {
   private syncUiPhaseWithState(): void {
     if (!this.battleState) {
       this.uiPhase = "message";
+      this.updateActorVisualStates();
       return;
     }
 
     if (getBattleResult(this.battleState) !== "in_progress") {
       this.prepareBattleResultPayload();
       this.uiPhase = "battle_end";
+      this.updateActorVisualStates();
       return;
     }
 
     this.uiPhase = this.canAcceptPlayerInput() ? "command" : "message";
+    this.updateActorVisualStates();
   }
 
   private confirmBattleEnd(): void {
@@ -1012,6 +1061,7 @@ export class BattleScene extends Phaser.Scene {
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
     this.updateTargetCursor();
+    this.updateActorVisualStates();
   }
 
   private prepareBattleResultPayload(): void {
