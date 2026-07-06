@@ -28,6 +28,7 @@ import {
   requireSkillData,
 } from "../data/DataRegistry";
 import type { EncounterData } from "../data/types/EncounterData";
+import type { FieldId } from "../data/types/FieldData";
 import type { SkillData } from "../data/types/SkillData";
 import { validateChapter1Data } from "../data/validateData";
 import { SceneKeys } from "../game/SceneKeys";
@@ -42,11 +43,15 @@ type BattleUiPhase =
 
 interface BattleSceneData {
   encounterId?: string;
+  returnFieldId?: FieldId;
+  returnPanelId?: string;
 }
 
 interface BattleResultPayload {
   battleResult: "victory" | "defeat";
   encounterId: string;
+  returnFieldId?: FieldId;
+  returnPanelId?: string;
 }
 
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
@@ -73,6 +78,8 @@ export class BattleScene extends Phaser.Scene {
   private messageQueue: string[] = [];
   private visibleMessageLines: string[] = [];
   private encounterId = DEFAULT_ENCOUNTER_ID;
+  private returnFieldId?: FieldId;
+  private returnPanelId?: string;
   private battleResultPayload?: BattleResultPayload;
 
   constructor() {
@@ -92,6 +99,8 @@ export class BattleScene extends Phaser.Scene {
     this.messageQueue = [];
     this.visibleMessageLines = [];
     this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
+    this.returnFieldId = data.returnFieldId;
+    this.returnPanelId = data.returnPanelId;
     this.battleResultPayload = undefined;
     const validationErrors = validateChapter1Data();
 
@@ -828,6 +837,8 @@ export class BattleScene extends Phaser.Scene {
       this.battleResultPayload = {
         battleResult,
         encounterId: this.encounterId,
+        returnFieldId: this.returnFieldId,
+        returnPanelId: this.returnPanelId,
       };
     }
   }

@@ -3,6 +3,7 @@ import { requireFieldData } from "../data/DataRegistry";
 import type {
   Direction8,
   FieldDefinition,
+  FieldId,
   FieldPanelDefinition,
   FieldPanelRuntimeState,
   FieldRuntimeState,
@@ -23,6 +24,13 @@ import { SceneKeys } from "../game/SceneKeys";
 interface ConnectedFieldTarget {
   panelId: string;
   direction: Direction8;
+}
+
+interface FieldSceneData {
+  battleResult?: "victory" | "defeat";
+  encounterId?: string;
+  returnFieldId?: FieldId;
+  returnPanelId?: string;
 }
 
 const DIRECTION_ORDER: Direction8[] = [
@@ -69,7 +77,7 @@ export class FieldScene extends Phaser.Scene {
     super(SceneKeys.Field);
   }
 
-  create(): void {
+  create(_data: FieldSceneData = {}): void {
     this.clearFieldInputHandlers();
     this.bindFieldInputHandlers();
 
