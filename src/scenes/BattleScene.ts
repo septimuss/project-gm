@@ -31,6 +31,11 @@ import type { EncounterData } from "../data/types/EncounterData";
 import type { FieldId } from "../data/types/FieldData";
 import type { SkillData } from "../data/types/SkillData";
 import { validateChapter1Data } from "../data/validateData";
+import {
+  BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
+  BATTLE_ACTOR_PLACEHOLDER_WIDTH,
+  getBattleActorPosition,
+} from "../game/battleLayout";
 import { SceneKeys } from "../game/SceneKeys";
 
 type PendingSkillSource = "command" | "skill";
@@ -62,6 +67,10 @@ export class BattleScene extends Phaser.Scene {
   private uiLayer?: Phaser.GameObjects.Layer;
   private worldCamera?: Phaser.Cameras.Scene2D.Camera;
   private uiCamera?: Phaser.Cameras.Scene2D.Camera;
+  private actorContainersById = new Map<string, Phaser.GameObjects.Container>();
+  private actorBodyById = new Map<string, Phaser.GameObjects.Rectangle>();
+  private actorNameTextById = new Map<string, Phaser.GameObjects.Text>();
+  private actorHpTextById = new Map<string, Phaser.GameObjects.Text>();
   private headerText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
   private messageText?: Phaser.GameObjects.Text;
@@ -191,6 +200,10 @@ export class BattleScene extends Phaser.Scene {
 
   private createBattleWorldObjects(): void {
     this.worldLayer?.removeAll(true);
+    this.actorContainersById.clear();
+    this.actorBodyById.clear();
+    this.actorNameTextById.clear();
+    this.actorHpTextById.clear();
 
     const background = this.add.rectangle(
       0,
@@ -202,6 +215,93 @@ export class BattleScene extends Phaser.Scene {
     background.setOrigin(0, 0);
 
     this.worldLayer?.add(background);
+    this.createBattleActorPlaceholders();
+    this.refreshBattleActorVisuals();
+  }
+
+  private createBattleActorPlaceholders(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    let enemyIndex = 0;
+
+    this.battleState.actors.forEach((actor) => {
+      const actorEnemyIndex =
+        actor.kind === "monster" || actor.kind === "boss" ? enemyIndex++ : 0;
+      const position = getBattleActorPosition(actor, actorEnemyIndex);
+      const container = this.add.container(position.x, position.y);
+      const body = this.add.rectangle(
+        0,
+        0,
+        BATTLE_ACTOR_PLACEHOLDER_WIDTH,
+        BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
+        this.getActorBodyColor(actor),
+      );
+      const nameText = this.add
+        .text(0, -44, actor.name, {
+          fontFamily: "monospace",
+          fontSize: "9px",
+          color: "#ffffff",
+        })
+        .setOrigin(0.5);
+      const hpText = this.add
+        .text(0, 40, "", {
+          fontFamily: "monospace",
+          fontSize: "8px",
+          color: "#ffffff",
+        })
+        .setOrigin(0.5);
+
+      body.setStrokeStyle(2, 0xffffff, 0.45);
+      container.add([body, nameText, hpText]);
+      this.worldLayer?.add(container);
+
+      this.actorContainersById.set(actor.id, container);
+      this.actorBodyById.set(actor.id, body);
+      this.actorNameTextById.set(actor.id, nameText);
+      this.actorHpTextById.set(actor.id, hpText);
+    });
+  }
+
+  private refreshBattleActorVisuals(): void {
+    if (!this.battleState) {
+      return;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+
+    this.battleState.actors.forEach((actor) => {
+      const container = this.actorContainersById.get(actor.id);
+      const body = this.actorBodyById.get(actor.id);
+      const nameText = this.actorNameTextById.get(actor.id);
+      const hpText = this.actorHpTextById.get(actor.id);
+
+      if (!container || !body || !nameText || !hpText) {
+        return;
+      }
+
+      const defeated = isActorDefeated(actor);
+      const active = activeActor?.id === actor.id;
+
+      container.setAlpha(defeated ? 0.45 : 1);
+      body.setFillStyle(this.getActorBodyColor(actor), defeated ? 0.45 : 1);
+      body.setStrokeStyle(active ? 3 : 2, active ? 0xffcc66 : 0xffffff, 0.75);
+      nameText.setText(actor.isGuarding ? `${actor.name} Guard` : actor.name);
+      hpText.setText(
+        defeated
+          ? `HP 0/${actor.stats.maxHp} Defeated`
+          : `HP ${actor.currentHp}/${actor.stats.maxHp}`,
+      );
+    });
+  }
+
+  private getActorBodyColor(actor: BattleActor): number {
+    if (actor.kind === "player" || actor.kind === "summon") {
+      return 0x2450a4;
+    }
+
+    return actor.kind === "boss" ? 0x7a2f7a : 0x8a3f2b;
   }
 
   private resetBattleCamera(duration = 120): void {
@@ -578,6 +678,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.battleState = result.state;
+    this.refreshBattleActorVisuals();
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -611,6 +712,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.battleState = result.state;
+    this.refreshBattleActorVisuals();
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -633,6 +735,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.battleState = result.state;
+    this.refreshBattleActorVisuals();
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -658,6 +761,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (isActorDefeated(activeActor)) {
       this.battleState = advanceTurn(this.battleState);
+      this.refreshBattleActorVisuals();
       this.redrawBattleText();
       return;
     }
@@ -673,6 +777,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (!actionPlan) {
       this.battleState = advanceTurn(this.battleState);
+      this.refreshBattleActorVisuals();
       this.syncUiPhaseWithState();
       this.redrawBattleText();
       return;
@@ -691,6 +796,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.battleState = result.state;
+    this.refreshBattleActorVisuals();
     this.enterMessagePhaseFromState(previousMessageCount);
   }
 
@@ -733,6 +839,7 @@ export class BattleScene extends Phaser.Scene {
     this.visibleMessageLines = [];
     this.messageQueue = [];
     this.syncUiPhaseWithState();
+    this.refreshBattleActorVisuals();
     this.redrawBattleText();
   }
 
