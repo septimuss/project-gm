@@ -80,6 +80,7 @@ export class FieldScene extends Phaser.Scene {
 
   create(data: FieldSceneData = {}): void {
     this.clearFieldInputHandlers();
+    this.clearFieldVisualObjects();
     this.bindFieldInputHandlers();
 
     let field: FieldDefinition;
@@ -99,6 +100,21 @@ export class FieldScene extends Phaser.Scene {
     this.isRevealAnimationPlaying = false;
     this.createFieldLayers();
     this.renderField(field, this.runtimeState);
+  }
+
+  private clearFieldVisualObjects(): void {
+    this.children.removeAll(true);
+    this.panelImagesById.clear();
+    this.tileLayer = undefined;
+    this.lineLayer = undefined;
+    this.panelLayer = undefined;
+    this.actorLayer = undefined;
+    this.cursorLayer = undefined;
+    this.revealLayer = undefined;
+    this.uiLayer = undefined;
+    this.pcMarker = undefined;
+    this.selectionCursor = undefined;
+    this.sideUiText = undefined;
   }
 
   private createFieldLayers(): void {
