@@ -42,6 +42,7 @@ import {
   updatePlayerRuntimeState,
 } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
+import { resetVerticalSliceRuntime } from "../game/VerticalSliceRuntime";
 
 type PendingSkillSource = "command" | "skill";
 type BattleUiPhase =
@@ -1053,6 +1054,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (battleResult === "defeat") {
+      resetVerticalSliceRuntime();
       this.scene.start(SceneKeys.Title);
     }
   }
