@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { requireFieldData } from "../data/DataRegistry";
+import { requireFieldData, requirePlayerData } from "../data/DataRegistry";
 import type {
   Direction8,
   FieldDefinition,
@@ -19,6 +19,7 @@ import {
   FIELD_TILE_SIZE,
 } from "../game/fieldLayout";
 import { getOrCreateFieldRuntimeState } from "../game/FieldRuntimeStore";
+import { getOrCreatePlayerRuntimeState } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
 
 interface ConnectedFieldTarget {
@@ -240,6 +241,8 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private buildSideUiText(runtimeState: FieldRuntimeState): string {
+    const playerData = requirePlayerData("PLAYER_01");
+    const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
     const targetText = runtimeState.selectedTargetPanelId ?? "None";
     const currentPanelState =
       runtimeState.panelStates[runtimeState.currentPanelId];
@@ -252,6 +255,10 @@ export class FieldScene extends Phaser.Scene {
       `Current: ${runtimeState.currentPanelId}`,
       `Target: ${targetText}`,
       `State: ${stateText}`,
+      "",
+      "Player",
+      `HP ${playerRuntimeState.currentHp} / ${playerData.stats.maxHp}`,
+      `SP ${playerRuntimeState.currentSp} / ${playerData.stats.maxSp}`,
       "",
       "Arrow Keys Select",
       "ENTER Move",
