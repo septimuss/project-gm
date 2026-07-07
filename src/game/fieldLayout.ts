@@ -9,5 +9,5 @@ export const FIELD_GRID_HEIGHT = 7;
 export const FIELD_ORIGIN_X = 0;
 export const FIELD_ORIGIN_Y = 12;
 
-export const FIELD_PANEL_SIZE = 40;
-export const FIELD_PANEL_OFFSET = 4;
+export const FIELD_PANEL_SIZE = 48;
+export const FIELD_PANEL_OFFSET = 0;

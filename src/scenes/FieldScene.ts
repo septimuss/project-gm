@@ -60,7 +60,7 @@ const OPPOSITE_DIRECTIONS: Record<Direction8, Direction8> = {
   NW: "SE",
 };
 
-const REVEAL_FRAME_DURATION_MS = 50;
+const REVEAL_FRAME_DURATION_MS = 150;
 
 export class FieldScene extends Phaser.Scene {
   private field?: FieldDefinition;
