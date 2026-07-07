@@ -7,13 +7,15 @@ export interface PlayerRuntimeState {
   currentSp: number;
 }
 
-let playerRuntimeState: PlayerRuntimeState | undefined;
+const playerRuntimeStates = new Map<PlayerId, PlayerRuntimeState>();
 
 export function getOrCreatePlayerRuntimeState(
   playerData: PlayerData,
 ): PlayerRuntimeState {
-  if (playerRuntimeState) {
-    return playerRuntimeState;
+  const runtimeState = playerRuntimeStates.get(playerData.id);
+
+  if (runtimeState) {
+    return runtimeState;
   }
 
   return resetPlayerRuntimeState(playerData);
@@ -22,17 +24,19 @@ export function getOrCreatePlayerRuntimeState(
 export function resetPlayerRuntimeState(
   playerData: PlayerData,
 ): PlayerRuntimeState {
-  playerRuntimeState = {
+  const runtimeState = {
     playerId: playerData.id,
     currentHp: playerData.stats.maxHp,
     currentSp: playerData.stats.maxSp,
   };
 
-  return playerRuntimeState;
+  playerRuntimeStates.set(playerData.id, runtimeState);
+
+  return runtimeState;
 }
 
 export function clearPlayerRuntimeState(): void {
-  playerRuntimeState = undefined;
+  playerRuntimeStates.clear();
 }
 
 export function updatePlayerRuntimeState(
@@ -41,7 +45,7 @@ export function updatePlayerRuntimeState(
 ): PlayerRuntimeState {
   const runtimeState = getOrCreatePlayerRuntimeState(playerData);
 
-  playerRuntimeState = {
+  const updatedRuntimeState = {
     ...runtimeState,
     currentHp: clamp(
       nextState.currentHp ?? runtimeState.currentHp,
@@ -55,7 +59,32 @@ export function updatePlayerRuntimeState(
     ),
   };
 
-  return playerRuntimeState;
+  playerRuntimeStates.set(playerData.id, updatedRuntimeState);
+
+  return updatedRuntimeState;
+}
+
+export function getOrCreatePlayerRuntimeStates(
+  playerDataList: PlayerData[],
+): PlayerRuntimeState[] {
+  return playerDataList.map((playerData) =>
+    getOrCreatePlayerRuntimeState(playerData),
+  );
+}
+
+export function resetPlayerRuntimeStates(
+  playerDataList: PlayerData[],
+): PlayerRuntimeState[] {
+  return playerDataList.map((playerData) => resetPlayerRuntimeState(playerData));
+}
+
+export function updatePlayerRuntimeStates(
+  playerDataList: PlayerData[],
+  nextStates: PlayerRuntimeState[],
+): PlayerRuntimeState[] {
+  return playerDataList.map((playerData, index) =>
+    updatePlayerRuntimeState(playerData, nextStates[index] ?? {}),
+  );
 }
 
 function clamp(value: number, min: number, max: number): number {
