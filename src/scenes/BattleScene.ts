@@ -56,6 +56,7 @@ import {
   HP_TEXT_OFFSET_Y,
   MISS_TEXT_COLOR,
   NORMAL_HP_BORDER_COLOR,
+  TURN_LABEL_Y,
 } from "../game/battleVisualConfig";
 import {
   getOrCreatePlayerRuntimeState,
@@ -108,6 +109,10 @@ export class BattleScene extends Phaser.Scene {
   >();
   private targetCursor?: Phaser.GameObjects.Triangle;
   private headerText?: Phaser.GameObjects.Text;
+  private turnLabelText?: Phaser.GameObjects.Text;
+  private battleResultOverlay?: Phaser.GameObjects.Container;
+  private battleResultTitleText?: Phaser.GameObjects.Text;
+  private battleResultPromptText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
   private messageText?: Phaser.GameObjects.Text;
   private debugMessageText?: Phaser.GameObjects.Text;
@@ -125,6 +130,7 @@ export class BattleScene extends Phaser.Scene {
   private visibleMessageLines: string[] = [];
   private debugMessagesVisible = false;
   private actionFeedbackTimer?: Phaser.Time.TimerEvent;
+  private battleTurnNumber = 1;
   private encounterId = DEFAULT_ENCOUNTER_ID;
   private returnFieldId?: FieldId;
   private returnPanelId?: string;
@@ -149,6 +155,7 @@ export class BattleScene extends Phaser.Scene {
     this.debugMessagesVisible = false;
     this.actionFeedbackTimer?.remove(false);
     this.actionFeedbackTimer = undefined;
+    this.battleTurnNumber = 1;
     this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
     this.returnFieldId = data.returnFieldId;
     this.returnPanelId = data.returnPanelId;
@@ -539,6 +546,17 @@ export class BattleScene extends Phaser.Scene {
     this.clearBattleTextObjects();
 
     this.headerText = this.createBattleText(16, 16, 300);
+    this.headerText.setVisible(false);
+    this.turnLabelText = this.add
+      .text(this.scale.width / 2, TURN_LABEL_Y, "", {
+        fontFamily: "monospace",
+        fontSize: "12px",
+        color: "#ffffff",
+        stroke: "#000000",
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5);
+    this.uiLayer?.add(this.turnLabelText);
     this.statusText = this.createBattleText(16, 56, 320);
     this.statusText.setVisible(false);
     this.messageText = this.createBattleText(16, 180, 320);
@@ -556,6 +574,7 @@ export class BattleScene extends Phaser.Scene {
     this.debugMessageText.setPadding(6, 4, 6, 4);
     this.debugMessageText.setVisible(false);
     this.uiLayer?.add(this.debugMessageText);
+    this.createBattleResultOverlay();
   }
 
   private createBattleText(
@@ -578,12 +597,18 @@ export class BattleScene extends Phaser.Scene {
 
   private clearBattleTextObjects(): void {
     this.headerText?.destroy();
+    this.turnLabelText?.destroy();
+    this.battleResultOverlay?.destroy(true);
     this.statusText?.destroy();
     this.messageText?.destroy();
     this.debugMessageText?.destroy();
     this.menuText?.destroy();
     this.hintText?.destroy();
     this.headerText = undefined;
+    this.turnLabelText = undefined;
+    this.battleResultOverlay = undefined;
+    this.battleResultTitleText = undefined;
+    this.battleResultPromptText = undefined;
     this.statusText = undefined;
     this.messageText = undefined;
     this.debugMessageText = undefined;
@@ -634,6 +659,39 @@ export class BattleScene extends Phaser.Scene {
     if (this.uiPhase === "target_select") {
       this.confirmTargetSelection();
     }
+  }
+
+  private createBattleResultOverlay(): void {
+    const overlay = this.add.container(
+      this.scale.width / 2,
+      this.scale.height / 2,
+    );
+    const background = this.add.rectangle(0, 0, 220, 92, 0x000000, 0.72);
+    const titleText = this.add
+      .text(0, -14, "", {
+        fontFamily: "monospace",
+        fontSize: "24px",
+        color: "#ffffff",
+        stroke: "#000000",
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5);
+    const promptText = this.add
+      .text(0, 24, "Press Enter", {
+        fontFamily: "monospace",
+        fontSize: "10px",
+        color: "#ffffff",
+      })
+      .setOrigin(0.5);
+
+    background.setStrokeStyle(1, 0xffffff, 0.6);
+    overlay.add([background, titleText, promptText]);
+    overlay.setVisible(false);
+    this.uiLayer?.add(overlay);
+
+    this.battleResultOverlay = overlay;
+    this.battleResultTitleText = titleText;
+    this.battleResultPromptText = promptText;
   }
 
   private handleCancel(): void {
@@ -856,6 +914,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousTurnIndex = this.battleState.turnIndex;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender,
@@ -867,7 +926,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.battleState = result.state;
+    this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
     this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
@@ -893,6 +952,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousTurnIndex = this.battleState.turnIndex;
     const result = executeBattleMultiTargetSkillAction({
       state: this.battleState,
       defenders,
@@ -904,7 +964,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.battleState = result.state;
+    this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
     this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
@@ -923,6 +983,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    const previousTurnIndex = this.battleState.turnIndex;
     const result = executeBattleGuardAction(this.battleState);
 
     if (!result.executed) {
@@ -930,7 +991,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.battleState = result.state;
+    this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
@@ -956,7 +1017,11 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (isActorDefeated(activeActor)) {
-      this.battleState = advanceTurn(this.battleState);
+      const previousTurnIndex = this.battleState.turnIndex;
+      this.applyBattleStateAfterTurnAdvance(
+        advanceTurn(this.battleState),
+        previousTurnIndex,
+      );
       this.refreshBattleActorVisuals();
       this.redrawBattleText();
       return;
@@ -972,13 +1037,18 @@ export class BattleScene extends Phaser.Scene {
     });
 
     if (!actionPlan) {
-      this.battleState = advanceTurn(this.battleState);
+      const previousTurnIndex = this.battleState.turnIndex;
+      this.applyBattleStateAfterTurnAdvance(
+        advanceTurn(this.battleState),
+        previousTurnIndex,
+      );
       this.refreshBattleActorVisuals();
       this.syncUiPhaseWithState();
       this.redrawBattleText();
       return;
     }
 
+    const previousTurnIndex = this.battleState.turnIndex;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender: actionPlan.target,
@@ -990,13 +1060,27 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.battleState = result.state;
+    this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
     this.showBattleFeedbacks(result.feedbacks ?? []);
     if (actionPlan.skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
     }
     this.enterActionFeedbackPhase();
+  }
+
+  private applyBattleStateAfterTurnAdvance(
+    nextState: BattleState,
+    previousTurnIndex: number,
+  ): void {
+    if (
+      getBattleResult(nextState) === "in_progress" &&
+      nextState.turnIndex < previousTurnIndex
+    ) {
+      this.battleTurnNumber += 1;
+    }
+
+    this.battleState = nextState;
   }
 
   private enterActionFeedbackPhase(): void {
@@ -1281,9 +1365,44 @@ export class BattleScene extends Phaser.Scene {
     this.messageText?.setText("");
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
+    this.updateTurnLabel();
+    this.updateBattleResultOverlay();
     this.updateDebugMessageOverlay();
     this.updateTargetCursor();
     this.updateActorVisualStates();
+  }
+
+  private updateTurnLabel(): void {
+    this.turnLabelText?.setText(`TURN ${this.battleTurnNumber}`);
+    this.turnLabelText?.setPosition(this.scale.width / 2, TURN_LABEL_Y);
+  }
+
+  private updateBattleResultOverlay(): void {
+    if (
+      !this.battleState ||
+      !this.battleResultOverlay ||
+      !this.battleResultTitleText ||
+      !this.battleResultPromptText
+    ) {
+      return;
+    }
+
+    const battleResult = getBattleResult(this.battleState);
+
+    if (battleResult === "in_progress") {
+      this.battleResultOverlay.setVisible(false);
+      return;
+    }
+
+    this.battleResultOverlay.setPosition(
+      this.scale.width / 2,
+      this.scale.height / 2,
+    );
+    this.battleResultTitleText.setText(
+      battleResult === "victory" ? "VICTORY" : "DEFEAT",
+    );
+    this.battleResultPromptText.setText("Press Enter");
+    this.battleResultOverlay.setVisible(true);
   }
 
   private prepareBattleResultPayload(): void {
@@ -1405,6 +1524,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createPhaseTextLines(): string[] {
+    if (this.uiPhase === "battle_end") {
+      return [];
+    }
+
     if (this.isCommandMenuActive()) {
       return [
         "Commands",
