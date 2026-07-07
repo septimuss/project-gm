@@ -94,6 +94,7 @@ export class BattleScene extends Phaser.Scene {
   private headerText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
   private messageText?: Phaser.GameObjects.Text;
+  private debugMessageText?: Phaser.GameObjects.Text;
   private menuText?: Phaser.GameObjects.Text;
   private hintText?: Phaser.GameObjects.Text;
   private validationText?: Phaser.GameObjects.Text;
@@ -106,6 +107,7 @@ export class BattleScene extends Phaser.Scene {
   private pendingSkillSource?: PendingSkillSource;
   private messageQueue: string[] = [];
   private visibleMessageLines: string[] = [];
+  private debugMessagesVisible = false;
   private actionFeedbackTimer?: Phaser.Time.TimerEvent;
   private encounterId = DEFAULT_ENCOUNTER_ID;
   private returnFieldId?: FieldId;
@@ -128,6 +130,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkillSource = undefined;
     this.messageQueue = [];
     this.visibleMessageLines = [];
+    this.debugMessagesVisible = false;
     this.actionFeedbackTimer?.remove(false);
     this.actionFeedbackTimer = undefined;
     this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
@@ -502,8 +505,20 @@ export class BattleScene extends Phaser.Scene {
     this.headerText = this.createBattleText(16, 16, 300);
     this.statusText = this.createBattleText(16, 56, 320);
     this.messageText = this.createBattleText(16, 180, 320);
+    this.messageText.setVisible(false);
     this.menuText = this.createBattleText(360, 56, 240, "9px", 0);
     this.hintText = this.createBattleText(16, 328, 600, "9px", 0);
+    this.debugMessageText = this.add.text(16, 180, "", {
+      fontFamily: "monospace",
+      fontSize: "8px",
+      color: "#c9f7ff",
+      lineSpacing: 2,
+      backgroundColor: "#101820",
+      wordWrap: { width: 420 },
+    });
+    this.debugMessageText.setPadding(6, 4, 6, 4);
+    this.debugMessageText.setVisible(false);
+    this.uiLayer?.add(this.debugMessageText);
   }
 
   private createBattleText(
@@ -528,11 +543,13 @@ export class BattleScene extends Phaser.Scene {
     this.headerText?.destroy();
     this.statusText?.destroy();
     this.messageText?.destroy();
+    this.debugMessageText?.destroy();
     this.menuText?.destroy();
     this.hintText?.destroy();
     this.headerText = undefined;
     this.statusText = undefined;
     this.messageText = undefined;
+    this.debugMessageText = undefined;
     this.menuText = undefined;
     this.hintText = undefined;
   }
@@ -1215,6 +1232,7 @@ export class BattleScene extends Phaser.Scene {
       !this.headerText ||
       !this.statusText ||
       !this.messageText ||
+      !this.debugMessageText ||
       !this.menuText ||
       !this.hintText
     ) {
@@ -1223,9 +1241,10 @@ export class BattleScene extends Phaser.Scene {
 
     this.headerText?.setText(this.buildHeaderLines().join("\n"));
     this.statusText?.setText(this.buildStatusLines().join("\n"));
-    this.messageText?.setText(this.buildMessageLines().join("\n"));
+    this.messageText?.setText("");
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
+    this.updateDebugMessageOverlay();
     this.updateTargetCursor();
     this.updateActorVisualStates();
   }
@@ -1274,68 +1293,85 @@ export class BattleScene extends Phaser.Scene {
     return [...this.buildPartyStatusLines(), "", ...this.buildEnemyStatusLines()];
   }
 
-  private buildMessageLines(): string[] {
-    if (this.uiPhase === "action_feedback") {
-      return [];
-    }
-
-    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
-      return [
-        "Messages",
-        ...(this.visibleMessageLines.length > 0
-          ? this.visibleMessageLines
-          : ["No actions yet."]),
-      ];
-    }
-
-    const recentMessages = this.battleState?.messages.slice(-3) ?? [];
-
-    return [
-      "Messages",
-      ...(recentMessages.length > 0 ? recentMessages : ["No actions yet."]),
-    ];
-  }
-
   private buildMenuLines(): string[] {
     return this.createPhaseTextLines();
   }
 
   private buildHintLine(): string {
     if (!this.battleState) {
-      return "ESC return field";
+      return this.withDebugHint("ESC return field");
     }
 
     if (this.uiPhase === "message" && this.isMessageFlowActive()) {
-      return "ENTER/SPACE next message";
+      return this.withDebugHint("Debug messages");
     }
 
     const battleResult = getBattleResult(this.battleState);
 
     if (battleResult === "victory") {
-      return "ENTER return field";
+      return this.withDebugHint("ENTER return field");
     }
 
     if (battleResult === "defeat") {
-      return "ENTER return title";
+      return this.withDebugHint("ENTER return title");
     }
 
     if (this.isCommandMenuActive()) {
-      return "UP/DOWN select ENTER confirm | ESC field";
+      return this.withDebugHint("UP/DOWN select ENTER confirm | ESC field");
     }
 
     if (this.uiPhase === "skill_select" || this.uiPhase === "target_select") {
-      return "UP/DOWN select ENTER confirm | ESC back";
+      return this.withDebugHint("UP/DOWN select ENTER confirm | ESC back");
     }
 
     if (this.uiPhase === "message") {
-      return "SPACE enemy action | ESC field";
+      return this.withDebugHint("SPACE enemy action | ESC field");
     }
 
     if (this.uiPhase === "action_feedback") {
-      return "";
+      return this.withDebugHint("");
     }
 
-    return "ESC return field";
+    return this.withDebugHint("ESC return field");
+  }
+
+  private withDebugHint(hint: string): string {
+    if (!import.meta.env.DEV) {
+      return hint;
+    }
+
+    const debugHint = this.debugMessagesVisible
+      ? "D hide debug messages"
+      : "D debug messages";
+
+    return hint ? `${hint} | ${debugHint}` : debugHint;
+  }
+
+  private toggleDebugMessageOverlay(): void {
+    if (!import.meta.env.DEV) {
+      return;
+    }
+
+    this.debugMessagesVisible = !this.debugMessagesVisible;
+    this.redrawBattleText();
+  }
+
+  private updateDebugMessageOverlay(): void {
+    if (!this.debugMessageText) {
+      return;
+    }
+
+    if (!import.meta.env.DEV || !this.debugMessagesVisible) {
+      this.debugMessageText.setVisible(false);
+      return;
+    }
+
+    const recentMessages = this.battleState?.messages.slice(-6) ?? [];
+    this.debugMessageText.setText([
+      "Debug Messages",
+      ...(recentMessages.length > 0 ? recentMessages : ["No messages yet."]),
+    ].join("\n"));
+    this.debugMessageText.setVisible(true);
   }
 
   private createPhaseTextLines(): string[] {
@@ -1466,6 +1502,9 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-ESC", () => {
       this.handleCancel();
     });
+    this.input.keyboard?.on("keydown-D", () => {
+      this.toggleDebugMessageOverlay();
+    });
   }
 
   private clearBattleInputHandlers(): void {
@@ -1474,5 +1513,6 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.removeAllListeners("keydown-DOWN");
     this.input.keyboard?.removeAllListeners("keydown-ENTER");
     this.input.keyboard?.removeAllListeners("keydown-ESC");
+    this.input.keyboard?.removeAllListeners("keydown-D");
   }
 }
