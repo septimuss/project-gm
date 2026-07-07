@@ -31,6 +31,7 @@ import { chapter1PartyPlayerIds } from "../data/chapter1";
 import type { EncounterData } from "../data/types/EncounterData";
 import type { FieldId } from "../data/types/FieldData";
 import type { SkillData } from "../data/types/SkillData";
+import type { PlayerId } from "../data/types/ids";
 import { validateChapter1Data } from "../data/validateData";
 import {
   BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
@@ -1056,7 +1057,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (battleResult === "victory") {
       this.prepareBattleResultPayload();
-      this.savePlayerRuntimeFromBattleState();
+      this.savePartyRuntimeFromBattleState();
       this.scene.start(SceneKeys.Field, this.battleResultPayload);
       return;
     }
@@ -1067,24 +1068,26 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private savePlayerRuntimeFromBattleState(): void {
+  private savePartyRuntimeFromBattleState(): void {
     if (!this.battleState) {
       return;
     }
 
-    const playerData = requirePlayerData("PLAYER_01");
-    const playerActor = this.battleState.actors.find(
-      (actor) => actor.kind === "player",
-    );
+    this.battleState.actors.forEach((actor) => {
+      if (actor.kind !== "player" || !this.isChapter1PartyPlayerId(actor.id)) {
+        return;
+      }
 
-    if (!playerActor) {
-      return;
-    }
-
-    updatePlayerRuntimeState(playerData, {
-      currentHp: playerActor.currentHp,
-      currentSp: playerActor.currentSp,
+      const playerData = requirePlayerData(actor.id);
+      updatePlayerRuntimeState(playerData, {
+        currentHp: actor.currentHp,
+        currentSp: actor.currentSp,
+      });
     });
+  }
+
+  private isChapter1PartyPlayerId(playerId: string): playerId is PlayerId {
+    return chapter1PartyPlayerIds.includes(playerId as PlayerId);
   }
 
   private redrawBattleText(): void {
