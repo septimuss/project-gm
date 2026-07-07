@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { requireFieldData, requirePlayerData } from "../data/DataRegistry";
+import { chapter1PartyPlayerIds } from "../data/chapter1";
 import type {
   Direction8,
   FieldDefinition,
@@ -268,8 +269,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private buildSideUiText(runtimeState: FieldRuntimeState): string {
-    const playerData = requirePlayerData("PLAYER_01");
-    const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
+    const partyStatusLines = this.buildPartyStatusLines();
     const targetText = runtimeState.selectedTargetPanelId ?? "None";
     const currentPanelState =
       runtimeState.panelStates[runtimeState.currentPanelId];
@@ -283,14 +283,23 @@ export class FieldScene extends Phaser.Scene {
       `Target: ${targetText}`,
       `State: ${stateText}`,
       "",
-      "Player",
-      `HP ${playerRuntimeState.currentHp} / ${playerData.stats.maxHp}`,
-      `SP ${playerRuntimeState.currentSp} / ${playerData.stats.maxSp}`,
+      "Party",
+      ...partyStatusLines,
       "",
       "Arrow Keys Select",
       "ENTER Move",
       "ESC Title",
     ].join("\n");
+  }
+
+  private buildPartyStatusLines(): string[] {
+    return chapter1PartyPlayerIds.map((playerId) => {
+      const playerData = requirePlayerData(playerId);
+      const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
+      const displayName = playerData.name.replace("Test ", "");
+
+      return `${displayName} ${playerRuntimeState.currentHp}/${playerData.stats.maxHp} ${playerRuntimeState.currentSp}/${playerData.stats.maxSp}`;
+    });
   }
 
   private updateFieldDynamicObjects(): void {
