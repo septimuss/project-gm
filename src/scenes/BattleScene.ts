@@ -124,13 +124,10 @@ export class BattleScene extends Phaser.Scene {
     Phaser.GameObjects.Rectangle
   >();
   private targetCursors: Phaser.GameObjects.Triangle[] = [];
-  private headerText?: Phaser.GameObjects.Text;
   private turnLabelText?: Phaser.GameObjects.Text;
   private battleResultOverlay?: Phaser.GameObjects.Container;
   private battleResultTitleText?: Phaser.GameObjects.Text;
   private battleResultPromptText?: Phaser.GameObjects.Text;
-  private statusText?: Phaser.GameObjects.Text;
-  private messageText?: Phaser.GameObjects.Text;
   private debugMessageText?: Phaser.GameObjects.Text;
   private commandPanelBackground?: Phaser.GameObjects.Rectangle;
   private menuText?: Phaser.GameObjects.Text;
@@ -146,8 +143,6 @@ export class BattleScene extends Phaser.Scene {
   private pendingSkill?: SkillData;
   private pendingSkillSource?: PendingSkillSource;
   private actionFeedbackCursorTargetIds: string[] = [];
-  private messageQueue: string[] = [];
-  private visibleMessageLines: string[] = [];
   private debugMessagesVisible = false;
   private actionFeedbackTimer?: Phaser.Time.TimerEvent;
   private battleTurnNumber = 1;
@@ -171,8 +166,6 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
     this.actionFeedbackCursorTargetIds = [];
-    this.messageQueue = [];
-    this.visibleMessageLines = [];
     this.debugMessagesVisible = false;
     this.actionFeedbackTimer?.remove(false);
     this.actionFeedbackTimer = undefined;
@@ -617,8 +610,6 @@ export class BattleScene extends Phaser.Scene {
     this.validationText?.destroy();
     this.clearBattleTextObjects();
 
-    this.headerText = this.createBattleText(16, 16, 300);
-    this.headerText.setVisible(false);
     this.turnLabelText = this.add
       .text(this.scale.width / 2, TURN_LABEL_Y, "", {
         fontFamily: "monospace",
@@ -629,10 +620,6 @@ export class BattleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.uiLayer?.add(this.turnLabelText);
-    this.statusText = this.createBattleText(16, 56, 320);
-    this.statusText.setVisible(false);
-    this.messageText = this.createBattleText(16, 180, 320);
-    this.messageText.setVisible(false);
     this.commandPanelBackground = this.add.rectangle(
       0,
       0,
@@ -696,24 +683,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private clearBattleTextObjects(): void {
-    this.headerText?.destroy();
     this.turnLabelText?.destroy();
     this.battleResultOverlay?.destroy(true);
-    this.statusText?.destroy();
-    this.messageText?.destroy();
     this.debugMessageText?.destroy();
     this.commandPanelBackground?.destroy();
     this.menuText?.destroy();
     this.skillPanelBackground?.destroy();
     this.skillMenuText?.destroy();
     this.hintText?.destroy();
-    this.headerText = undefined;
     this.turnLabelText = undefined;
     this.battleResultOverlay = undefined;
     this.battleResultTitleText = undefined;
     this.battleResultPromptText = undefined;
-    this.statusText = undefined;
-    this.messageText = undefined;
     this.debugMessageText = undefined;
     this.commandPanelBackground = undefined;
     this.menuText = undefined;
@@ -745,10 +726,6 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.uiPhase === "message") {
-      if (this.isMessageFlowActive()) {
-        this.advanceMessage();
-      }
-
       return;
     }
 
@@ -802,10 +779,6 @@ export class BattleScene extends Phaser.Scene {
 
   private handleCancel(): void {
     if (this.uiPhase === "battle_end" || this.uiPhase === "action_feedback") {
-      return;
-    }
-
-    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
       return;
     }
 
@@ -1192,8 +1165,6 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private enterActionFeedbackPhase(): void {
-    this.messageQueue = [];
-    this.visibleMessageLines = [];
     this.uiPhase = "action_feedback";
     this.redrawBattleText();
     this.actionFeedbackTimer?.remove(false);
@@ -1307,33 +1278,6 @@ export class BattleScene extends Phaser.Scene {
     }
 
     return undefined;
-  }
-
-  private advanceMessage(): void {
-    const nextMessage = this.messageQueue.shift();
-
-    if (nextMessage) {
-      this.visibleMessageLines = [
-        ...this.visibleMessageLines,
-        nextMessage,
-      ].slice(-3);
-      this.redrawBattleText();
-      return;
-    }
-
-    this.exitMessagePhase();
-  }
-
-  private exitMessagePhase(): void {
-    this.visibleMessageLines = [];
-    this.messageQueue = [];
-    this.syncUiPhaseWithState();
-    this.refreshBattleActorVisuals();
-    this.redrawBattleText();
-  }
-
-  private isMessageFlowActive(): boolean {
-    return this.visibleMessageLines.length > 0 || this.messageQueue.length > 0;
   }
 
   private canAcceptPlayerInput(): boolean {
@@ -1462,9 +1406,6 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (
-      !this.headerText ||
-      !this.statusText ||
-      !this.messageText ||
       !this.debugMessageText ||
       !this.commandPanelBackground ||
       !this.menuText ||
@@ -1475,9 +1416,6 @@ export class BattleScene extends Phaser.Scene {
       this.createBattleTextObjects();
     }
 
-    this.headerText?.setText(this.buildHeaderLines().join("\n"));
-    this.statusText?.setText("");
-    this.messageText?.setText("");
     this.updateBattleMenuPanels();
     this.hintText?.setText(this.buildHintLine());
     this.updateTurnLabel();
@@ -1675,33 +1613,9 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private buildHeaderLines(): string[] {
-    if (!this.battleState) {
-      return ["Battle Test"];
-    }
-
-    const battleResult = getBattleResult(this.battleState);
-    const resultMessage =
-      battleResult === "victory"
-        ? "Victory!"
-        : battleResult === "defeat"
-          ? "Defeat..."
-          : "In progress";
-
-    return [
-      "Battle Test",
-      `Result: ${resultMessage}`,
-      `Turn: ${battleResult === "in_progress" ? "Active" : "None"}`,
-    ];
-  }
-
   private buildHintLine(): string {
     if (!this.battleState) {
       return this.withDebugHint("ESC return field");
-    }
-
-    if (this.uiPhase === "message" && this.isMessageFlowActive()) {
-      return this.withDebugHint("Debug messages");
     }
 
     const battleResult = getBattleResult(this.battleState);
@@ -1839,11 +1753,6 @@ export class BattleScene extends Phaser.Scene {
       }
 
       if (this.uiPhase === "message") {
-        if (this.isMessageFlowActive()) {
-          this.advanceMessage();
-          return;
-        }
-
         this.resolveEnemyTurn();
       }
     });
