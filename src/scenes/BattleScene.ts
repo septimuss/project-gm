@@ -27,6 +27,7 @@ import {
   requirePlayerData,
   requireSkillData,
 } from "../data/DataRegistry";
+import { chapter1PartyPlayerIds } from "../data/chapter1";
 import type { EncounterData } from "../data/types/EncounterData";
 import type { FieldId } from "../data/types/FieldData";
 import type { SkillData } from "../data/types/SkillData";
@@ -131,26 +132,33 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const playerData = requirePlayerData("PLAYER_01");
-    const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
-    const player = createPlayerBattleActor({
-      id: playerData.id,
-      name: playerData.name,
-      level: playerData.level,
-      stats: playerData.stats,
-      skillIds: playerData.skillIds,
-      currentHp: playerRuntimeState.currentHp,
-      currentSp: playerRuntimeState.currentSp,
-    });
+    const partyActors = this.createPlayerPartyActors();
     const encounter = requireEncounterData(this.encounterId);
     const enemies = this.createEnemiesFromEncounter(encounter);
     this.attackSkill = requireSkillData("S_00");
-    this.battleState = createBattleState([player, ...enemies]);
+    this.battleState = createBattleState([...partyActors, ...enemies]);
     this.createBattleWorldObjects();
     this.createBattleTextObjects();
     this.syncUiPhaseWithState();
 
     this.redrawBattleText();
+  }
+
+  private createPlayerPartyActors(): BattleActor[] {
+    return chapter1PartyPlayerIds.map((playerId) => {
+      const playerData = requirePlayerData(playerId);
+      const playerRuntimeState = getOrCreatePlayerRuntimeState(playerData);
+
+      return createPlayerBattleActor({
+        id: playerData.id,
+        name: playerData.name,
+        level: playerData.level,
+        stats: playerData.stats,
+        skillIds: playerData.skillIds,
+        currentHp: playerRuntimeState.currentHp,
+        currentSp: playerRuntimeState.currentSp,
+      });
+    });
   }
 
   private createEnemiesFromEncounter(encounter: EncounterData): BattleActor[] {
