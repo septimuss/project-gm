@@ -37,7 +37,6 @@ import { validateChapter1Data } from "../data/validateData";
 import {
   BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
   BATTLE_ACTOR_PLACEHOLDER_WIDTH,
-  BATTLE_TARGET_CURSOR_OFFSET_Y,
   getBattleActorPosition,
 } from "../game/battleLayout";
 import {
@@ -61,6 +60,9 @@ import {
   NORMAL_HP_BORDER_COLOR,
   SKILL_PANEL_ROW_HEIGHT,
   SKILL_PANEL_WIDTH,
+  TARGET_CURSOR_HEIGHT,
+  TARGET_CURSOR_OFFSET_Y,
+  TARGET_CURSOR_WIDTH,
   TURN_LABEL_Y,
 } from "../game/battleVisualConfig";
 import {
@@ -121,7 +123,7 @@ export class BattleScene extends Phaser.Scene {
     string,
     Phaser.GameObjects.Rectangle
   >();
-  private targetCursor?: Phaser.GameObjects.Triangle;
+  private targetCursors: Phaser.GameObjects.Triangle[] = [];
   private headerText?: Phaser.GameObjects.Text;
   private turnLabelText?: Phaser.GameObjects.Text;
   private battleResultOverlay?: Phaser.GameObjects.Container;
@@ -143,6 +145,7 @@ export class BattleScene extends Phaser.Scene {
   private selectedTargetIndex = 0;
   private pendingSkill?: SkillData;
   private pendingSkillSource?: PendingSkillSource;
+  private actionFeedbackCursorTargetIds: string[] = [];
   private messageQueue: string[] = [];
   private visibleMessageLines: string[] = [];
   private debugMessagesVisible = false;
@@ -167,6 +170,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
+    this.actionFeedbackCursorTargetIds = [];
     this.messageQueue = [];
     this.visibleMessageLines = [];
     this.debugMessagesVisible = false;
@@ -282,7 +286,8 @@ export class BattleScene extends Phaser.Scene {
     this.actorHpBarBackgroundById.clear();
     this.actorHpBarFillById.clear();
     this.actorHpBarBorderById.clear();
-    this.targetCursor = undefined;
+    this.targetCursors = [];
+    this.actionFeedbackCursorTargetIds = [];
 
     const background = this.add.rectangle(
       0,
@@ -295,7 +300,6 @@ export class BattleScene extends Phaser.Scene {
 
     this.worldLayer?.add(background);
     this.createBattleActorPlaceholders();
-    this.createTargetCursor();
     this.refreshBattleActorVisuals();
   }
 
@@ -453,47 +457,98 @@ export class BattleScene extends Phaser.Scene {
     return actor.kind === "boss" ? 0x7a2f7a : 0x8a3f2b;
   }
 
-  private createTargetCursor(): void {
-    this.targetCursor = this.add.triangle(0, 0, 0, 0, 16, 0, 8, 10, 0xffcc66);
-    this.targetCursor.setOrigin(0.5);
-    this.targetCursor.setVisible(false);
-    this.worldLayer?.add(this.targetCursor);
-  }
-
-  private updateTargetCursor(): void {
-    if (
-      this.uiPhase !== "target_select" ||
-      !this.pendingSkill ||
-      !this.targetCursor
-    ) {
-      this.hideTargetCursor();
-      return;
-    }
-
-    const targets = this.getSelectableTargets(this.pendingSkill);
-    const target = targets[this.selectedTargetIndex];
-
-    if (!target) {
-      this.hideTargetCursor();
-      return;
-    }
-
-    const container = this.actorContainersById.get(target.id);
-
-    if (!container) {
-      this.hideTargetCursor();
-      return;
-    }
-
-    this.targetCursor.setPosition(
-      container.x,
-      container.y + BATTLE_TARGET_CURSOR_OFFSET_Y,
+  private createTargetCursor(): Phaser.GameObjects.Triangle {
+    const cursor = this.add.triangle(
+      0,
+      0,
+      0,
+      0,
+      TARGET_CURSOR_WIDTH,
+      0,
+      TARGET_CURSOR_WIDTH / 2,
+      TARGET_CURSOR_HEIGHT,
+      0xffcc66,
     );
-    this.targetCursor.setVisible(true);
+    cursor.setOrigin(0.5);
+    cursor.setVisible(false);
+    this.worldLayer?.add(cursor);
+    this.targetCursors.push(cursor);
+
+    return cursor;
   }
 
-  private hideTargetCursor(): void {
-    this.targetCursor?.setVisible(false);
+  private showTargetCursorsForActors(targets: BattleActor[]): void {
+    let visibleCursorCount = 0;
+
+    targets.forEach((target) => {
+      const container = this.actorContainersById.get(target.id);
+
+      if (!container) {
+        return;
+      }
+
+      const cursor =
+        this.targetCursors[visibleCursorCount] ?? this.createTargetCursor();
+
+      cursor.setPosition(container.x, container.y + TARGET_CURSOR_OFFSET_Y);
+      cursor.setVisible(true);
+      visibleCursorCount += 1;
+    });
+
+    this.targetCursors.forEach((cursor, index) => {
+      if (index >= visibleCursorCount) {
+        cursor.setVisible(false);
+      }
+    });
+  }
+
+  private updateTargetCursors(): void {
+    if (!this.battleState || this.uiPhase === "battle_end") {
+      this.hideTargetCursors();
+      return;
+    }
+
+    if (this.uiPhase === "action_feedback") {
+      const targets = this.battleState.actors.filter((actor) =>
+        this.actionFeedbackCursorTargetIds.includes(actor.id),
+      );
+
+      this.showTargetCursorsForActors(targets);
+      return;
+    }
+
+    if (this.uiPhase === "target_select" && this.pendingSkill) {
+      const targets = this.getSelectableTargets(this.pendingSkill);
+      const target = targets[this.selectedTargetIndex];
+
+      if (target) {
+        this.showTargetCursorsForActors([target]);
+      } else {
+        this.hideTargetCursors();
+      }
+
+      return;
+    }
+
+    if (this.uiPhase === "skill_select") {
+      const selectedSkill = this.getActiveActorSkills()[this.selectedSkillIndex];
+
+      if (selectedSkill && this.isMultiTargetSkill(selectedSkill)) {
+        this.showTargetCursorsForActors(this.getSelectableTargets(selectedSkill));
+      } else {
+        this.hideTargetCursors();
+      }
+
+      return;
+    }
+
+    this.hideTargetCursors();
+  }
+
+  private hideTargetCursors(): void {
+    this.targetCursors.forEach((cursor) => {
+      cursor.setVisible(false);
+    });
   }
 
   private resetBattleCamera(duration = 120): void {
@@ -768,7 +823,7 @@ export class BattleScene extends Phaser.Scene {
       this.pendingSkill = undefined;
       this.pendingSkillSource = undefined;
       this.selectedTargetIndex = 0;
-      this.hideTargetCursor();
+      this.hideTargetCursors();
       this.redrawBattleText();
       return;
     }
@@ -811,7 +866,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.selectedTargetIndex =
       (this.selectedTargetIndex + direction + targetCount) % targetCount;
-    this.updateTargetCursor();
+    this.updateTargetCursors();
     this.updateActorVisualStates();
     this.redrawBattleText();
   }
@@ -889,7 +944,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (!this.pendingSkill) {
       this.uiPhase = "skill_select";
-      this.hideTargetCursor();
+      this.hideTargetCursors();
       this.redrawBattleText();
       return;
     }
@@ -901,7 +956,7 @@ export class BattleScene extends Phaser.Scene {
       this.pendingSkill = undefined;
       this.pendingSkillSource = undefined;
       this.selectedTargetIndex = 0;
-      this.hideTargetCursor();
+      this.hideTargetCursors();
       this.redrawBattleText();
       return;
     }
@@ -912,7 +967,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    this.hideTargetCursor();
+    this.hideTargetCursors();
     this.resolvePlayerSkill(this.pendingSkill, defender);
   }
 
@@ -949,7 +1004,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkillSource = source;
     this.selectedTargetIndex = 0;
     this.uiPhase = "target_select";
-    this.updateTargetCursor();
+    this.updateTargetCursors();
     this.updateActorVisualStates();
     this.redrawBattleText();
   }
@@ -979,6 +1034,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
+    this.actionFeedbackCursorTargetIds = [];
     this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
@@ -1017,6 +1073,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
+    this.actionFeedbackCursorTargetIds = defenders.map((defender) => defender.id);
     this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
@@ -1148,6 +1205,8 @@ export class BattleScene extends Phaser.Scene {
         }
 
         this.actionFeedbackTimer = undefined;
+        this.actionFeedbackCursorTargetIds = [];
+        this.hideTargetCursors();
         this.syncUiPhaseWithState();
         this.refreshBattleActorVisuals();
         this.redrawBattleText();
@@ -1345,6 +1404,8 @@ export class BattleScene extends Phaser.Scene {
     if (getBattleResult(this.battleState) !== "in_progress") {
       this.prepareBattleResultPayload();
       this.uiPhase = "battle_end";
+      this.actionFeedbackCursorTargetIds = [];
+      this.hideTargetCursors();
       this.updateActorVisualStates();
       return;
     }
@@ -1422,7 +1483,7 @@ export class BattleScene extends Phaser.Scene {
     this.updateTurnLabel();
     this.updateBattleResultOverlay();
     this.updateDebugMessageOverlay();
-    this.updateTargetCursor();
+    this.updateTargetCursors();
     this.updateActorVisualStates();
   }
 
