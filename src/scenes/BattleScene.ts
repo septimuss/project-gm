@@ -41,6 +41,7 @@ import {
   getBattleActorPosition,
 } from "../game/battleLayout";
 import {
+  ACTION_FEEDBACK_WAIT_MS,
   DAMAGE_TEXT_COLOR,
   FLOATING_FEEDBACK_DURATION_MS,
   FLOATING_FEEDBACK_RISE_Y,
@@ -60,6 +61,7 @@ type BattleUiPhase =
   | "command"
   | "skill_select"
   | "target_select"
+  | "action_feedback"
   | "message"
   | "battle_end";
 
@@ -104,6 +106,7 @@ export class BattleScene extends Phaser.Scene {
   private pendingSkillSource?: PendingSkillSource;
   private messageQueue: string[] = [];
   private visibleMessageLines: string[] = [];
+  private actionFeedbackTimer?: Phaser.Time.TimerEvent;
   private encounterId = DEFAULT_ENCOUNTER_ID;
   private returnFieldId?: FieldId;
   private returnPanelId?: string;
@@ -125,6 +128,8 @@ export class BattleScene extends Phaser.Scene {
     this.pendingSkillSource = undefined;
     this.messageQueue = [];
     this.visibleMessageLines = [];
+    this.actionFeedbackTimer?.remove(false);
+    this.actionFeedbackTimer = undefined;
     this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
     this.returnFieldId = data.returnFieldId;
     this.returnPanelId = data.returnPanelId;
@@ -578,7 +583,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private handleCancel(): void {
-    if (this.uiPhase === "battle_end") {
+    if (this.uiPhase === "battle_end" || this.uiPhase === "action_feedback") {
       return;
     }
 
@@ -797,7 +802,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender,
@@ -820,7 +824,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.enterMessagePhaseFromState(previousMessageCount);
+    this.enterActionFeedbackPhase();
   }
 
   private resolvePlayerMultiTargetSkill(skill: SkillData): void {
@@ -835,7 +839,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleMultiTargetSkillAction({
       state: this.battleState,
       defenders,
@@ -858,7 +861,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.enterMessagePhaseFromState(previousMessageCount);
+    this.enterActionFeedbackPhase();
   }
 
   private resolvePlayerGuard(): void {
@@ -866,7 +869,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleGuardAction(this.battleState);
 
     if (!result.executed) {
@@ -881,7 +883,7 @@ export class BattleScene extends Phaser.Scene {
     this.selectedTargetIndex = 0;
     this.pendingSkill = undefined;
     this.pendingSkillSource = undefined;
-    this.enterMessagePhaseFromState(previousMessageCount);
+    this.enterActionFeedbackPhase();
   }
 
   private resolveEnemyTurn(): void {
@@ -923,7 +925,6 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const previousMessageCount = this.battleState.messages.length;
     const result = executeBattleSkillAction({
       state: this.battleState,
       defender: actionPlan.target,
@@ -941,20 +942,28 @@ export class BattleScene extends Phaser.Scene {
     if (actionPlan.skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
     }
-    this.enterMessagePhaseFromState(previousMessageCount);
+    this.enterActionFeedbackPhase();
   }
 
-  private enterMessagePhaseFromState(previousMessageCount: number): void {
-    const newMessages =
-      this.battleState?.messages.slice(previousMessageCount) ?? [];
+  private enterActionFeedbackPhase(): void {
+    this.messageQueue = [];
+    this.visibleMessageLines = [];
+    this.uiPhase = "action_feedback";
+    this.redrawBattleText();
+    this.actionFeedbackTimer?.remove(false);
+    this.actionFeedbackTimer = this.time.delayedCall(
+      ACTION_FEEDBACK_WAIT_MS,
+      () => {
+        if (this.uiPhase !== "action_feedback") {
+          return;
+        }
 
-    if (newMessages.length === 0) {
-      this.syncUiPhaseWithState();
-      this.redrawBattleText();
-      return;
-    }
-
-    this.enterMessagePhase(newMessages);
+        this.actionFeedbackTimer = undefined;
+        this.syncUiPhaseWithState();
+        this.refreshBattleActorVisuals();
+        this.redrawBattleText();
+      },
+    );
   }
 
   private showBattleFeedbacks(feedbacks: BattleActionFeedback[]): void {
@@ -1050,13 +1059,6 @@ export class BattleScene extends Phaser.Scene {
     }
 
     return undefined;
-  }
-
-  private enterMessagePhase(messages: string[]): void {
-    this.messageQueue = [...messages];
-    this.visibleMessageLines = [];
-    this.uiPhase = "message";
-    this.advanceMessage();
   }
 
   private advanceMessage(): void {
@@ -1273,6 +1275,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private buildMessageLines(): string[] {
+    if (this.uiPhase === "action_feedback") {
+      return [];
+    }
+
     if (this.uiPhase === "message" && this.isMessageFlowActive()) {
       return [
         "Messages",
@@ -1323,6 +1329,10 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.uiPhase === "message") {
       return "SPACE enemy action | ESC field";
+    }
+
+    if (this.uiPhase === "action_feedback") {
+      return "";
     }
 
     return "ESC return field";
