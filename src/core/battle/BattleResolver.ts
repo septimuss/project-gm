@@ -10,6 +10,21 @@ import {
 
 export type BattleActionOutcome = "hit" | "miss";
 
+export type BattleActionFeedbackKind =
+  | "damage"
+  | "heal"
+  | "miss"
+  | "critical"
+  | "guard"
+  | "no_effect";
+
+export interface BattleActionFeedback {
+  kind: BattleActionFeedbackKind;
+  targetActorId: string;
+  value?: number;
+  isCritical?: boolean;
+}
+
 export interface BattleActionInput {
   attacker: BattleActor;
   defender: BattleActor;
@@ -32,6 +47,7 @@ export interface BattleActionResult {
   isCritical: boolean;
   damage: number;
   messages: string[];
+  feedbacks: BattleActionFeedback[];
 }
 
 function cloneBattleActor(actor: BattleActor): BattleActor {
@@ -83,6 +99,13 @@ export function resolveBattleAction(
         `${attacker.name} used ${input.skill.name}.`,
         `${defenderBefore.name} recovered ${recoveredHp} HP.`,
       ],
+      feedbacks: [
+        {
+          kind: "heal",
+          targetActorId: defenderBefore.id,
+          value: recoveredHp,
+        },
+      ],
     };
   }
 
@@ -100,6 +123,12 @@ export function resolveBattleAction(
       damage: 0,
       messages: [
         `${attacker.name} used ${input.skill.name}, but nothing happened.`,
+      ],
+      feedbacks: [
+        {
+          kind: "no_effect",
+          targetActorId: defenderBefore.id,
+        },
       ],
     };
   }
@@ -121,6 +150,12 @@ export function resolveBattleAction(
       damage: 0,
       messages: [
         `${input.attacker.name} used ${input.skill.name}, but ${input.defender.name} evaded it.`,
+      ],
+      feedbacks: [
+        {
+          kind: "miss",
+          targetActorId: defenderBefore.id,
+        },
       ],
     };
   }
@@ -155,6 +190,22 @@ export function resolveBattleAction(
     messages.push("Critical hit!");
   }
 
+  const feedbacks: BattleActionFeedback[] = [
+    {
+      kind: "damage",
+      targetActorId: defenderBefore.id,
+      value: damage,
+      isCritical: critical,
+    },
+  ];
+
+  if (defenderBefore.isGuarding) {
+    feedbacks.push({
+      kind: "guard",
+      targetActorId: defenderBefore.id,
+    });
+  }
+
   return {
     outcome: "hit",
     attacker,
@@ -167,5 +218,6 @@ export function resolveBattleAction(
     isCritical: critical,
     damage,
     messages,
+    feedbacks,
   };
 }

@@ -1,7 +1,10 @@
 import type { SkillData } from "../../data/types/SkillData";
 import type { BattleActor } from "./BattleActor";
 import { createRandomBattleRolls } from "./BattleRolls";
-import { resolveBattleAction } from "./BattleResolver";
+import {
+  resolveBattleAction,
+  type BattleActionFeedback,
+} from "./BattleResolver";
 import {
   advanceTurn,
   applyBattleActionResult,
@@ -22,6 +25,7 @@ export interface ExecuteBattleSkillActionResult {
   state: BattleState;
   executed: boolean;
   reason?: "missing_attacker" | "insufficient_sp";
+  feedbacks?: BattleActionFeedback[];
 }
 
 export interface ExecuteBattleMultiTargetSkillActionInput {
@@ -34,6 +38,7 @@ export interface ExecuteBattleMultiTargetSkillActionResult {
   state: BattleState;
   executed: boolean;
   reason?: "missing_attacker" | "insufficient_sp" | "missing_targets";
+  feedbacks?: BattleActionFeedback[];
 }
 
 export interface ExecuteBattleGuardActionResult {
@@ -83,6 +88,7 @@ export function executeBattleSkillAction(
   return {
     state: advanceTurn(applyBattleActionResult(input.state, result)),
     executed: true,
+    feedbacks: result.feedbacks,
   };
 }
 
@@ -117,6 +123,7 @@ export function executeBattleMultiTargetSkillAction(
 
   let nextState = input.state;
   let appliedTargetCount = 0;
+  const feedbacks: BattleActionFeedback[] = [];
 
   input.defenders.forEach((defender) => {
     const currentAttacker = getActiveActor(nextState);
@@ -142,6 +149,7 @@ export function executeBattleMultiTargetSkillAction(
     });
 
     nextState = applyBattleActionResult(nextState, result);
+    feedbacks.push(...result.feedbacks);
     appliedTargetCount += 1;
   });
 
@@ -156,6 +164,7 @@ export function executeBattleMultiTargetSkillAction(
   return {
     state: advanceTurn(nextState),
     executed: true,
+    feedbacks,
   };
 }
 
