@@ -42,12 +42,20 @@ import {
 } from "../game/battleLayout";
 import {
   ACTION_FEEDBACK_WAIT_MS,
+  ACTIVE_HP_BORDER_COLOR,
   DAMAGE_TEXT_COLOR,
   FLOATING_FEEDBACK_DURATION_MS,
   FLOATING_FEEDBACK_RISE_Y,
   FLOATING_FEEDBACK_STACK_OFFSET_Y,
   HEAL_TEXT_COLOR,
+  HP_BAR_HEIGHT,
+  HP_BAR_OFFSET_Y,
+  HP_BAR_WIDTH,
+  HP_EMPTY_COLOR,
+  HP_FILL_COLOR,
+  HP_TEXT_OFFSET_Y,
   MISS_TEXT_COLOR,
+  NORMAL_HP_BORDER_COLOR,
 } from "../game/battleVisualConfig";
 import {
   getOrCreatePlayerRuntimeState,
@@ -88,8 +96,16 @@ export class BattleScene extends Phaser.Scene {
   private uiCamera?: Phaser.Cameras.Scene2D.Camera;
   private actorContainersById = new Map<string, Phaser.GameObjects.Container>();
   private actorBodyById = new Map<string, Phaser.GameObjects.Rectangle>();
-  private actorNameTextById = new Map<string, Phaser.GameObjects.Text>();
   private actorHpTextById = new Map<string, Phaser.GameObjects.Text>();
+  private actorHpBarBackgroundById = new Map<
+    string,
+    Phaser.GameObjects.Rectangle
+  >();
+  private actorHpBarFillById = new Map<string, Phaser.GameObjects.Rectangle>();
+  private actorHpBarBorderById = new Map<
+    string,
+    Phaser.GameObjects.Rectangle
+  >();
   private targetCursor?: Phaser.GameObjects.Triangle;
   private headerText?: Phaser.GameObjects.Text;
   private statusText?: Phaser.GameObjects.Text;
@@ -238,8 +254,10 @@ export class BattleScene extends Phaser.Scene {
     this.worldLayer?.removeAll(true);
     this.actorContainersById.clear();
     this.actorBodyById.clear();
-    this.actorNameTextById.clear();
     this.actorHpTextById.clear();
+    this.actorHpBarBackgroundById.clear();
+    this.actorHpBarFillById.clear();
+    this.actorHpBarBorderById.clear();
     this.targetCursor = undefined;
 
     const background = this.add.rectangle(
@@ -283,29 +301,46 @@ export class BattleScene extends Phaser.Scene {
         BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
         this.getActorBodyColor(actor),
       );
-      const nameText = this.add
-        .text(0, -44, actor.name, {
-          fontFamily: "monospace",
-          fontSize: "9px",
-          color: "#ffffff",
-        })
-        .setOrigin(0.5);
+      const hpBarBackground = this.add.rectangle(
+        0,
+        HP_BAR_OFFSET_Y,
+        HP_BAR_WIDTH,
+        HP_BAR_HEIGHT,
+        HP_EMPTY_COLOR,
+      );
+      const hpBarFill = this.add.rectangle(
+        -HP_BAR_WIDTH / 2,
+        HP_BAR_OFFSET_Y,
+        HP_BAR_WIDTH,
+        HP_BAR_HEIGHT,
+        HP_FILL_COLOR,
+      );
+      const hpBarBorder = this.add.rectangle(
+        0,
+        HP_BAR_OFFSET_Y,
+        HP_BAR_WIDTH,
+        HP_BAR_HEIGHT,
+      );
       const hpText = this.add
-        .text(0, 40, "", {
+        .text(0, HP_TEXT_OFFSET_Y, "", {
           fontFamily: "monospace",
           fontSize: "8px",
           color: "#ffffff",
         })
         .setOrigin(0.5);
 
+      hpBarFill.setOrigin(0, 0.5);
       body.setStrokeStyle(2, 0xffffff, 0.45);
-      container.add([body, nameText, hpText]);
+      hpBarBorder.setStrokeStyle(1, NORMAL_HP_BORDER_COLOR, 1);
+      container.add([body, hpBarBackground, hpBarFill, hpBarBorder, hpText]);
       this.worldLayer?.add(container);
 
       this.actorContainersById.set(actor.id, container);
       this.actorBodyById.set(actor.id, body);
-      this.actorNameTextById.set(actor.id, nameText);
       this.actorHpTextById.set(actor.id, hpText);
+      this.actorHpBarBackgroundById.set(actor.id, hpBarBackground);
+      this.actorHpBarFillById.set(actor.id, hpBarFill);
+      this.actorHpBarBorderById.set(actor.id, hpBarBorder);
     });
   }
 
@@ -317,23 +352,21 @@ export class BattleScene extends Phaser.Scene {
     this.battleState.actors.forEach((actor) => {
       const container = this.actorContainersById.get(actor.id);
       const body = this.actorBodyById.get(actor.id);
-      const nameText = this.actorNameTextById.get(actor.id);
       const hpText = this.actorHpTextById.get(actor.id);
+      const hpBarFill = this.actorHpBarFillById.get(actor.id);
 
-      if (!container || !body || !nameText || !hpText) {
+      if (!container || !body || !hpText || !hpBarFill) {
         return;
       }
 
       const defeated = isActorDefeated(actor);
+      const currentHp = Math.max(0, actor.currentHp);
+      const hpRatio = Phaser.Math.Clamp(currentHp / actor.stats.maxHp, 0, 1);
 
       container.setAlpha(defeated ? 0.45 : 1);
       body.setFillStyle(this.getActorBodyColor(actor), defeated ? 0.45 : 1);
-      nameText.setText(actor.isGuarding ? `${actor.name} Guard` : actor.name);
-      hpText.setText(
-        defeated
-          ? `HP 0/${actor.stats.maxHp} Defeated`
-          : `HP ${actor.currentHp}/${actor.stats.maxHp}`,
-      );
+      hpText.setText(`${currentHp}/${actor.stats.maxHp}`);
+      hpBarFill.width = HP_BAR_WIDTH * hpRatio;
     });
 
     this.updateActorVisualStates();
@@ -349,8 +382,9 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState.actors.forEach((actor) => {
       const body = this.actorBodyById.get(actor.id);
+      const hpBarBorder = this.actorHpBarBorderById.get(actor.id);
 
-      if (!body) {
+      if (!body || !hpBarBorder) {
         return;
       }
 
@@ -360,16 +394,18 @@ export class BattleScene extends Phaser.Scene {
 
       if (defeated) {
         body.setStrokeStyle(2, 0xffffff, 0.35);
+        hpBarBorder.setStrokeStyle(1, NORMAL_HP_BORDER_COLOR, 0.65);
         return;
       }
+
+      hpBarBorder.setStrokeStyle(
+        active ? 2 : 1,
+        active ? ACTIVE_HP_BORDER_COLOR : NORMAL_HP_BORDER_COLOR,
+        1,
+      );
 
       if (selected) {
         body.setStrokeStyle(4, 0x66e6ff, 1);
-        return;
-      }
-
-      if (active) {
-        body.setStrokeStyle(3, 0xffcc66, 0.95);
         return;
       }
 
@@ -504,6 +540,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.headerText = this.createBattleText(16, 16, 300);
     this.statusText = this.createBattleText(16, 56, 320);
+    this.statusText.setVisible(false);
     this.messageText = this.createBattleText(16, 180, 320);
     this.messageText.setVisible(false);
     this.menuText = this.createBattleText(360, 56, 240, "9px", 0);
@@ -1240,7 +1277,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.headerText?.setText(this.buildHeaderLines().join("\n"));
-    this.statusText?.setText(this.buildStatusLines().join("\n"));
+    this.statusText?.setText("");
     this.messageText?.setText("");
     this.menuText?.setText(this.buildMenuLines().join("\n"));
     this.hintText?.setText(this.buildHintLine());
@@ -1272,7 +1309,6 @@ export class BattleScene extends Phaser.Scene {
     }
 
     const battleResult = getBattleResult(this.battleState);
-    const activeActor = getActiveActor(this.battleState);
     const resultMessage =
       battleResult === "victory"
         ? "Victory!"
@@ -1283,14 +1319,8 @@ export class BattleScene extends Phaser.Scene {
     return [
       "Battle Test",
       `Result: ${resultMessage}`,
-      `Turn: ${
-        battleResult === "in_progress" ? (activeActor?.name ?? "None") : "None"
-      }`,
+      `Turn: ${battleResult === "in_progress" ? "Active" : "None"}`,
     ];
-  }
-
-  private buildStatusLines(): string[] {
-    return [...this.buildPartyStatusLines(), "", ...this.buildEnemyStatusLines()];
   }
 
   private buildMenuLines(): string[] {
@@ -1397,49 +1427,6 @@ export class BattleScene extends Phaser.Scene {
     return [];
   }
 
-  private formatActorStatus(actor: BattleActor): string {
-    const statusText = actor.currentHp <= 0
-      ? " Defeated"
-      : actor.isGuarding
-        ? " Guard"
-        : "";
-
-    return `${this.getCompactActorName(actor)} HP ${actor.currentHp}/${actor.stats.maxHp} SP ${actor.currentSp}/${actor.stats.maxSp}${statusText}`;
-  }
-
-  private buildPartyStatusLines(): string[] {
-    if (!this.battleState) {
-      return ["Allies:", "None"];
-    }
-
-    const allies = this.battleState.actors.filter(
-      (actor) => actor.kind === "player" || actor.kind === "summon",
-    );
-
-    return ["Allies", ...allies.map((actor) => this.formatActorStatus(actor))];
-  }
-
-  private buildEnemyStatusLines(): string[] {
-    if (!this.battleState) {
-      return ["Enemies:", "None"];
-    }
-
-    const enemies = this.battleState.actors.filter(
-      (actor) => actor.kind === "monster" || actor.kind === "boss",
-    );
-
-    return ["Enemies", ...enemies.map((actor) => this.formatActorStatus(actor))];
-  }
-
-  private getCompactActorName(actor: BattleActor): string {
-    if (actor.kind === "player") {
-      return actor.name.replace("Test ", "");
-    }
-
-    const suffixMatch = actor.name.match(/\s([A-Z])$/);
-
-    return suffixMatch?.[1] ?? actor.name;
-  }
 
   private buildSkillMenuLines(): string[] {
     const skills = this.getActiveActorSkills();
