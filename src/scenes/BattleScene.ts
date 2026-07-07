@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { BattleActionFeedback } from "../core/battle/BattleResolver";
 import type { BattleActor } from "../core/battle/BattleActor";
 import {
   createMonsterBattleActor,
@@ -39,6 +40,14 @@ import {
   BATTLE_TARGET_CURSOR_OFFSET_Y,
   getBattleActorPosition,
 } from "../game/battleLayout";
+import {
+  DAMAGE_TEXT_COLOR,
+  FLOATING_FEEDBACK_DURATION_MS,
+  FLOATING_FEEDBACK_RISE_Y,
+  FLOATING_FEEDBACK_STACK_OFFSET_Y,
+  HEAL_TEXT_COLOR,
+  MISS_TEXT_COLOR,
+} from "../game/battleVisualConfig";
 import {
   getOrCreatePlayerRuntimeState,
   updatePlayerRuntimeState,
@@ -802,6 +811,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
     }
@@ -839,6 +849,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    this.showBattleFeedbacks(result.feedbacks ?? []);
     if (skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
     }
@@ -926,6 +937,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.battleState = result.state;
     this.refreshBattleActorVisuals();
+    this.showBattleFeedbacks(result.feedbacks ?? []);
     if (actionPlan.skill.effectKind === "damage") {
       this.playBattleImpactCameraEffect();
     }
@@ -943,6 +955,101 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.enterMessagePhase(newMessages);
+  }
+
+  private showBattleFeedbacks(feedbacks: BattleActionFeedback[]): void {
+    const stackCountsByActorId = new Map<string, number>();
+
+    feedbacks.forEach((feedback) => {
+      const display = this.formatBattleFeedback(feedback);
+
+      if (!display) {
+        return;
+      }
+
+      const container = this.actorContainersById.get(feedback.targetActorId);
+
+      if (!container) {
+        return;
+      }
+
+      const stackIndex = stackCountsByActorId.get(feedback.targetActorId) ?? 0;
+      stackCountsByActorId.set(feedback.targetActorId, stackIndex + 1);
+
+      const text = this.add
+        .text(
+          container.x,
+          container.y - BATTLE_ACTOR_PLACEHOLDER_HEIGHT / 2 -
+            12 -
+            stackIndex * FLOATING_FEEDBACK_STACK_OFFSET_Y,
+          display.text,
+          {
+            fontFamily: "monospace",
+            fontSize: "11px",
+            color: "#ffffff",
+            stroke: "#000000",
+            strokeThickness: 3,
+          },
+        )
+        .setOrigin(0.5)
+        .setTint(display.color);
+
+      this.worldLayer?.add(text);
+
+      this.tweens.add({
+        targets: text,
+        y: text.y - FLOATING_FEEDBACK_RISE_Y,
+        alpha: 0,
+        duration: FLOATING_FEEDBACK_DURATION_MS,
+        ease: "Sine.easeOut",
+        onComplete: () => {
+          text.destroy();
+        },
+      });
+    });
+  }
+
+  private formatBattleFeedback(
+    feedback: BattleActionFeedback,
+  ): { text: string; color: number } | undefined {
+    if (feedback.kind === "damage") {
+      const value = feedback.value ?? 0;
+
+      return {
+        text: feedback.isCritical ? `CRIT -${value}` : `-${value}`,
+        color: DAMAGE_TEXT_COLOR,
+      };
+    }
+
+    if (feedback.kind === "heal") {
+      return {
+        text: `+${feedback.value ?? 0}`,
+        color: HEAL_TEXT_COLOR,
+      };
+    }
+
+    if (feedback.kind === "miss") {
+      return {
+        text: "MISS",
+        color: MISS_TEXT_COLOR,
+      };
+    }
+
+    if (feedback.kind === "critical") {
+      return {
+        text: feedback.value ? `CRIT -${feedback.value}` : "CRIT",
+        color: DAMAGE_TEXT_COLOR,
+      };
+    }
+
+    if (feedback.kind === "guard") {
+      return {
+        text: "GUARD",
+        color: MISS_TEXT_COLOR,
+      };
+    }
+
+    return undefined;
   }
 
   private enterMessagePhase(messages: string[]): void {
