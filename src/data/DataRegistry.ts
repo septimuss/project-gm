@@ -1,7 +1,7 @@
 import {
   chapter1Encounters,
   chapter1Monsters,
-  chapter1Player,
+  chapter1Players,
   chapter1Skills,
 } from "./chapter1";
 import { testFields } from "./field";
@@ -20,9 +20,9 @@ const monsterDataById = new Map<MonsterDataId, MonsterData>(
   chapter1Monsters.map((monster) => [monster.id, monster]),
 );
 
-const playerDataById = new Map<PlayerId, PlayerData>([
-  [chapter1Player.id, chapter1Player],
-]);
+const playerDataById = new Map<PlayerId, PlayerData>(
+  chapter1Players.map((player) => [player.id, player]),
+);
 
 const encounterDataById = new Map<string, EncounterData>(
   chapter1Encounters.map((encounter) => [encounter.id, encounter]),
