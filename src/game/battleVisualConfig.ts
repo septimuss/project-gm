@@ -1,0 +1,33 @@
+export const FLOATING_FEEDBACK_DURATION_MS = 650;
+export const ACTION_FEEDBACK_WAIT_MS = 550;
+
+export const FLOATING_FEEDBACK_RISE_Y = 28;
+export const FLOATING_FEEDBACK_STACK_OFFSET_Y = 14;
+
+export const HP_BAR_WIDTH = 48;
+export const HP_BAR_HEIGHT = 5;
+export const HP_BAR_OFFSET_Y = 32;
+export const HP_TEXT_OFFSET_Y = 43;
+
+export const TARGET_CURSOR_OFFSET_Y = -42;
+export const TARGET_CURSOR_WIDTH = 18;
+export const TARGET_CURSOR_HEIGHT = 16;
+
+export const COMMAND_PANEL_WIDTH = 104;
+export const COMMAND_PANEL_ROW_HEIGHT = 22;
+
+export const SKILL_PANEL_WIDTH = 160;
+export const SKILL_PANEL_ROW_HEIGHT = 22;
+
+export const TURN_LABEL_Y = 18;
+
+export const DAMAGE_TEXT_COLOR = 0xff5656;
+export const HEAL_TEXT_COLOR = 0x55d982;
+export const MISS_TEXT_COLOR = 0xc9ced6;
+
+export const NORMAL_HP_BORDER_COLOR = 0x4f5f72;
+export const ACTIVE_HP_BORDER_COLOR = 0xffd15c;
+export const HP_FILL_COLOR = 0x58c76f;
+export const HP_EMPTY_COLOR = 0x1f2530;
+
+export const COMMAND_PANEL_BACKGROUND_COLOR = 0x101820;
