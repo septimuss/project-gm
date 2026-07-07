@@ -1,10 +1,13 @@
 import { requirePlayerData } from "../data/DataRegistry";
+import { chapter1PartyPlayerIds } from "../data/chapter1";
 import { clearFieldRuntimeStates } from "./FieldRuntimeStore";
-import { resetPlayerRuntimeState } from "./PlayerRuntimeStore";
+import { resetPlayerRuntimeStates } from "./PlayerRuntimeStore";
 
 export function resetVerticalSliceRuntime(): void {
-  const playerData = requirePlayerData("PLAYER_01");
+  const playerDataList = chapter1PartyPlayerIds.map((playerId) =>
+    requirePlayerData(playerId),
+  );
 
   clearFieldRuntimeStates();
-  resetPlayerRuntimeState(playerData);
+  resetPlayerRuntimeStates(playerDataList);
 }
