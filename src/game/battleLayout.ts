@@ -1,9 +1,11 @@
 import type { BattleActor } from "../core/battle/BattleActor";
 
-export const BATTLE_PLAYER_POSITION = {
-  x: 160,
-  y: 210,
-} as const;
+export const BATTLE_ALLY_POSITIONS = [
+  { x: 150, y: 126 },
+  { x: 110, y: 188 },
+  { x: 150, y: 250 },
+  { x: 190, y: 188 },
+] as const;
 
 export const BATTLE_ENEMY_POSITIONS = [
   { x: 460, y: 126 },
@@ -24,10 +26,13 @@ export interface BattleActorPosition {
 
 export function getBattleActorPosition(
   actor: BattleActor,
+  allyIndex: number,
   enemyIndex: number,
 ): BattleActorPosition {
   if (actor.kind === "player" || actor.kind === "summon") {
-    return BATTLE_PLAYER_POSITION;
+    return BATTLE_ALLY_POSITIONS[
+      Math.min(Math.max(allyIndex, 0), BATTLE_ALLY_POSITIONS.length - 1)
+    ];
   }
 
   return BATTLE_ENEMY_POSITIONS[

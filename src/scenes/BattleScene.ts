@@ -245,12 +245,19 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    let allyIndex = 0;
     let enemyIndex = 0;
 
     this.battleState.actors.forEach((actor) => {
+      const actorAllyIndex =
+        actor.kind === "player" || actor.kind === "summon" ? allyIndex++ : 0;
       const actorEnemyIndex =
         actor.kind === "monster" || actor.kind === "boss" ? enemyIndex++ : 0;
-      const position = getBattleActorPosition(actor, actorEnemyIndex);
+      const position = getBattleActorPosition(
+        actor,
+        actorAllyIndex,
+        actorEnemyIndex,
+      );
       const container = this.add.container(position.x, position.y);
       const body = this.add.rectangle(
         0,
