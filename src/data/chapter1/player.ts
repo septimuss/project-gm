@@ -35,6 +35,7 @@ export const chapter1Players: PlayerData[] = [
       cri: 4,
     },
     skillIds: ["S_00", "S_02", "S_05"],
+    battleSpriteKey: "battle_actor_player_02",
   },
   {
     id: "PLAYER_03",
@@ -52,6 +53,7 @@ export const chapter1Players: PlayerData[] = [
       cri: 3,
     },
     skillIds: ["S_00", "S_01"],
+    battleSpriteKey: "battle_actor_player_03",
   },
 ];
 

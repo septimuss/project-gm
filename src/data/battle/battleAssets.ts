@@ -13,6 +13,14 @@ export const battleAssets: BattleAssetDefinition[] = [
     path: "/assets/battle/players/battle_actor_player_01.png",
   },
   {
+    id: "battle_actor_player_02",
+    path: "/assets/battle/players/battle_actor_player_02.png",
+  },
+  {
+    id: "battle_actor_player_03",
+    path: "/assets/battle/players/battle_actor_player_03.png",
+  },
+  {
     id: "battle_actor_mon_01",
     path: "/assets/battle/monsters/battle_actor_mon_01.png",
   },
