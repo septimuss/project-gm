@@ -212,6 +212,7 @@ export class BattleScene extends Phaser.Scene {
         skillIds: playerData.skillIds,
         currentHp: playerRuntimeState.currentHp,
         currentSp: playerRuntimeState.currentSp,
+        battleSpriteKey: playerData.battleSpriteKey,
       });
     });
   }

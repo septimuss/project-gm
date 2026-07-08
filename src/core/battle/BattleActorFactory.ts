@@ -11,6 +11,7 @@ export interface CreateBattleActorInput {
   skillIds: SkillId[];
   currentHp?: number;
   currentSp?: number;
+  battleSpriteKey?: string;
 }
 
 export interface CreateMonsterBattleActorOptions {
@@ -33,6 +34,7 @@ export function createMonsterBattleActor(
     currentSp: monsterData.stats.maxSp,
     isGuarding: false,
     skillIds: [...monsterData.skillIds],
+    battleSpriteKey: monsterData.battleSpriteKey,
   };
 }
 
@@ -47,6 +49,7 @@ export function createPlayerBattleActor(input: CreateBattleActorInput): BattleAc
     currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
     skillIds: [...input.skillIds],
+    battleSpriteKey: input.battleSpriteKey,
   };
 }
 
@@ -61,6 +64,7 @@ export function createSummonBattleActor(input: CreateBattleActorInput): BattleAc
     currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
     skillIds: [...input.skillIds],
+    battleSpriteKey: input.battleSpriteKey,
   };
 }
 

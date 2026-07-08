@@ -14,4 +14,5 @@ export interface BattleActor {
   isGuarding: boolean;
   skillIds: SkillId[];
   dataId?: MonsterId | BossId;
+  battleSpriteKey?: string;
 }
