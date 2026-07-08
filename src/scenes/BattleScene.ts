@@ -70,6 +70,11 @@ import {
   updatePlayerRuntimeState,
 } from "../game/PlayerRuntimeStore";
 import { SceneKeys } from "../game/SceneKeys";
+import { BattlePixelText } from "../game/ui/BattlePixelText";
+import {
+  BATTLE_PIXEL_FONT_FRAME_HEIGHT,
+  SILVER_FONT_KEY,
+} from "../game/ui/battlePixelFontConfig";
 import { resetVerticalSliceRuntime } from "../game/VerticalSliceRuntime";
 
 type PendingSkillSource = "command" | "skill";
@@ -125,7 +130,7 @@ export class BattleScene extends Phaser.Scene {
   private uiCamera?: Phaser.Cameras.Scene2D.Camera;
   private actorContainersById = new Map<string, Phaser.GameObjects.Container>();
   private actorBodyById = new Map<string, BattleActorBody>();
-  private actorHpTextById = new Map<string, Phaser.GameObjects.Text>();
+  private actorHpTextById = new Map<string, BattlePixelText>();
   private actorHpBarBackgroundById = new Map<
     string,
     Phaser.GameObjects.Rectangle
@@ -137,15 +142,15 @@ export class BattleScene extends Phaser.Scene {
   >();
   private targetCursors: BattleTargetCursor[] = [];
   private turnLabelPlate?: Phaser.GameObjects.Image;
-  private turnLabelText?: Phaser.GameObjects.Text;
+  private turnLabelText?: BattlePixelText;
   private battleResultOverlay?: Phaser.GameObjects.Container;
-  private battleResultTitleText?: Phaser.GameObjects.Text;
+  private battleResultTitleText?: BattlePixelText;
   private battleResultPromptText?: Phaser.GameObjects.Text;
   private debugMessageText?: Phaser.GameObjects.Text;
   private commandPanelBackground?: BattleMenuPanelBackground;
-  private menuText?: Phaser.GameObjects.Text;
+  private menuRows: BattlePixelText[] = [];
   private skillPanelBackground?: BattleMenuPanelBackground;
-  private skillMenuText?: Phaser.GameObjects.Text;
+  private skillMenuRows: BattlePixelText[] = [];
   private hintText?: Phaser.GameObjects.Text;
   private validationText?: Phaser.GameObjects.Text;
   private attackSkill?: SkillData;
@@ -376,13 +381,9 @@ export class BattleScene extends Phaser.Scene {
         HP_BAR_WIDTH,
         HP_BAR_HEIGHT,
       );
-      const hpText = this.add
-        .text(0, HP_TEXT_OFFSET_Y, "", {
-          fontFamily: "monospace",
-          fontSize: "8px",
-          color: "#ffffff",
-        })
-        .setOrigin(0.5);
+      const hpText = new BattlePixelText(this, 0, HP_TEXT_OFFSET_Y)
+        .setAlign("center")
+        .setTint(0xffffff);
 
       hpBarFill.setOrigin(0, 0.5);
       if (this.isActorPlaceholderBody(body)) {
@@ -683,7 +684,7 @@ export class BattleScene extends Phaser.Scene {
     this.clearBattleTextObjects();
     this.validationText?.destroy();
     this.validationText = this.add.text(16, 16, lines.join("\n"), {
-      fontFamily: "monospace",
+      fontFamily: SILVER_FONT_KEY,
       fontSize: "10px",
       color: "#ffffff",
       lineSpacing: 4,
@@ -703,15 +704,13 @@ export class BattleScene extends Phaser.Scene {
       this.uiLayer?.add(this.turnLabelPlate);
     }
 
-    this.turnLabelText = this.add
-      .text(this.scale.width / 2, TURN_LABEL_Y, "", {
-        fontFamily: "monospace",
-        fontSize: "12px",
-        color: "#ffffff",
-        stroke: "#000000",
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5);
+    this.turnLabelText = new BattlePixelText(
+      this,
+      this.scale.width / 2,
+      TURN_LABEL_Y - Math.floor(BATTLE_PIXEL_FONT_FRAME_HEIGHT / 2),
+    )
+      .setAlign("center")
+      .setTint(0xffffff);
     this.uiLayer?.add(this.turnLabelText);
     this.commandPanelBackground = this.createMenuPanelBackground(
       "battle_command_panel",
@@ -719,18 +718,14 @@ export class BattleScene extends Phaser.Scene {
       COMMAND_PANEL_ROW_HEIGHT * PLAYER_BATTLE_COMMANDS.length +
         MENU_PANEL_PADDING * 2,
     );
-    this.menuText = this.createBattleText(0, 0, COMMAND_PANEL_WIDTH, "9px", 0);
-    this.menuText.setVisible(false);
     this.skillPanelBackground = this.createMenuPanelBackground(
       "battle_skill_panel",
       SKILL_PANEL_WIDTH,
       SKILL_PANEL_ROW_HEIGHT * 2 + MENU_PANEL_PADDING * 2,
     );
-    this.skillMenuText = this.createBattleText(0, 0, SKILL_PANEL_WIDTH, "9px", 0);
-    this.skillMenuText.setVisible(false);
     this.hintText = this.createBattleText(16, 328, 600, "9px", 0);
     this.debugMessageText = this.add.text(16, 180, "", {
-      fontFamily: "monospace",
+      fontFamily: SILVER_FONT_KEY,
       fontSize: "8px",
       color: "#c9f7ff",
       lineSpacing: 2,
@@ -802,7 +797,7 @@ export class BattleScene extends Phaser.Scene {
     lineSpacing = 1,
   ): Phaser.GameObjects.Text {
     const text = this.add.text(x, y, "", {
-      fontFamily: "monospace",
+      fontFamily: SILVER_FONT_KEY,
       fontSize,
       color: "#ffffff",
       lineSpacing,
@@ -812,15 +807,59 @@ export class BattleScene extends Phaser.Scene {
     return text;
   }
 
+  private renderPixelTextRows(
+    rows: BattlePixelText[],
+    lines: string[],
+    x: number,
+    y: number,
+    rowHeight: number,
+  ): void {
+    const rowY =
+      Math.round(y) +
+      Math.floor((rowHeight - BATTLE_PIXEL_FONT_FRAME_HEIGHT) / 2);
+
+    lines.forEach((line, index) => {
+      const row = rows[index] ?? this.createPixelTextRow(rows);
+      row
+        .setText(line)
+        .setPosition(Math.round(x), rowY + index * rowHeight)
+        .setVisible(true);
+    });
+
+    for (let index = lines.length; index < rows.length; index += 1) {
+      rows[index].setVisible(false);
+    }
+  }
+
+  private createPixelTextRow(rows: BattlePixelText[]): BattlePixelText {
+    const row = new BattlePixelText(this, 0, 0).setTint(0xffffff);
+    row.setVisible(false);
+    this.uiLayer?.add(row);
+    rows.push(row);
+
+    return row;
+  }
+
+  private setPixelTextRowsVisible(
+    rows: BattlePixelText[],
+    visible: boolean,
+  ): void {
+    rows.forEach((row) => row.setVisible(visible));
+  }
+
+  private destroyPixelTextRows(rows: BattlePixelText[]): void {
+    rows.forEach((row) => row.destroy());
+  }
+
   private clearBattleTextObjects(): void {
     this.turnLabelPlate?.destroy();
     this.turnLabelText?.destroy();
     this.battleResultOverlay?.destroy(true);
     this.debugMessageText?.destroy();
     this.commandPanelBackground?.destroy();
-    this.menuText?.destroy();
+    this.destroyPixelTextRows(this.menuRows);
     this.skillPanelBackground?.destroy();
-    this.skillMenuText?.destroy();
+    this.destroyPixelTextRows(this.skillMenuRows);
     this.hintText?.destroy();
     this.turnLabelPlate = undefined;
     this.turnLabelText = undefined;
@@ -829,9 +868,9 @@ export class BattleScene extends Phaser.Scene {
     this.battleResultPromptText = undefined;
     this.debugMessageText = undefined;
     this.commandPanelBackground = undefined;
-    this.menuText = undefined;
+    this.menuRows = [];
     this.skillPanelBackground = undefined;
-    this.skillMenuText = undefined;
+    this.skillMenuRows = [];
     this.hintText = undefined;
   }
 
@@ -884,18 +923,13 @@ export class BattleScene extends Phaser.Scene {
     const background = this.hasBattleTexture("battle_result_panel")
       ? this.add.image(0, 0, "battle_result_panel")
       : this.add.rectangle(0, 0, 220, 92, 0x000000, 0.72);
-    const titleText = this.add
-      .text(0, -14, "", {
-        fontFamily: "monospace",
-        fontSize: "24px",
-        color: "#ffffff",
-        stroke: "#000000",
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5);
+    const titleText = new BattlePixelText(this, 0, -21)
+      .setAlign("center")
+      .setScale(2)
+      .setTint(0xffffff);
     const promptText = this.add
       .text(0, 24, "Press Enter", {
-        fontFamily: "monospace",
+        fontFamily: SILVER_FONT_KEY,
         fontSize: "10px",
         color: "#ffffff",
       })
@@ -1340,22 +1374,16 @@ export class BattleScene extends Phaser.Scene {
       const stackIndex = stackCountsByActorId.get(feedback.targetActorId) ?? 0;
       stackCountsByActorId.set(feedback.targetActorId, stackIndex + 1);
 
-      const text = this.add
-        .text(
-          container.x,
-          container.y - BATTLE_ACTOR_PLACEHOLDER_HEIGHT / 2 -
-            12 -
-            stackIndex * FLOATING_FEEDBACK_STACK_OFFSET_Y,
-          display.text,
-          {
-            fontFamily: "monospace",
-            fontSize: "11px",
-            color: "#ffffff",
-            stroke: "#000000",
-            strokeThickness: 3,
-          },
-        )
-        .setOrigin(0.5)
+      const text = new BattlePixelText(
+        this,
+        container.x,
+        container.y - BATTLE_ACTOR_PLACEHOLDER_HEIGHT / 2 -
+          12 -
+          Math.floor(BATTLE_PIXEL_FONT_FRAME_HEIGHT / 2) -
+          stackIndex * FLOATING_FEEDBACK_STACK_OFFSET_Y,
+        display.text,
+      )
+        .setAlign("center")
         .setTint(display.color);
 
       this.worldLayer?.add(text);
@@ -1544,9 +1572,7 @@ export class BattleScene extends Phaser.Scene {
     if (
       !this.debugMessageText ||
       !this.commandPanelBackground ||
-      !this.menuText ||
       !this.skillPanelBackground ||
-      !this.skillMenuText ||
       !this.hintText
     ) {
       this.createBattleTextObjects();
@@ -1564,7 +1590,10 @@ export class BattleScene extends Phaser.Scene {
   private updateTurnLabel(): void {
     this.turnLabelText?.setText(`TURN ${this.battleTurnNumber}`);
     this.turnLabelPlate?.setPosition(this.scale.width / 2, TURN_LABEL_Y);
-    this.turnLabelText?.setPosition(this.scale.width / 2, TURN_LABEL_Y);
+    this.turnLabelText?.setPosition(
+      this.scale.width / 2,
+      TURN_LABEL_Y - Math.floor(BATTLE_PIXEL_FONT_FRAME_HEIGHT / 2),
+    );
   }
 
   private updateBattleResultOverlay(): void {
@@ -1598,9 +1627,7 @@ export class BattleScene extends Phaser.Scene {
   private updateBattleMenuPanels(): void {
     if (
       !this.commandPanelBackground ||
-      !this.menuText ||
-      !this.skillPanelBackground ||
-      !this.skillMenuText
+      !this.skillPanelBackground
     ) {
       return;
     }
@@ -1609,9 +1636,9 @@ export class BattleScene extends Phaser.Scene {
 
     if (commandLines.length === 0) {
       this.commandPanelBackground.setVisible(false);
-      this.menuText.setVisible(false);
+      this.setPixelTextRowsVisible(this.menuRows, false);
       this.skillPanelBackground.setVisible(false);
-      this.skillMenuText.setVisible(false);
+      this.setPixelTextRowsVisible(this.skillMenuRows, false);
       return;
     }
 
@@ -1629,17 +1656,17 @@ export class BattleScene extends Phaser.Scene {
       commandPanel,
     );
     this.commandPanelBackground.setVisible(true);
-    this.menuText.setWordWrapWidth(commandPanel.width - MENU_PANEL_PADDING * 2);
-    this.menuText.setPosition(
+    this.renderPixelTextRows(
+      this.menuRows,
+      commandLines,
       commandPanel.x + MENU_PANEL_PADDING,
       commandPanel.y + MENU_PANEL_PADDING,
+      COMMAND_PANEL_ROW_HEIGHT,
     );
-    this.menuText.setText(commandLines.join("\n"));
-    this.menuText.setVisible(true);
 
     if (this.uiPhase !== "skill_select") {
       this.skillPanelBackground.setVisible(false);
-      this.skillMenuText.setVisible(false);
+      this.setPixelTextRowsVisible(this.skillMenuRows, false);
       return;
     }
 
@@ -1653,13 +1680,13 @@ export class BattleScene extends Phaser.Scene {
 
     this.setMenuPanelBackgroundBounds(this.skillPanelBackground, skillPanel);
     this.skillPanelBackground.setVisible(true);
-    this.skillMenuText.setWordWrapWidth(skillPanel.width - MENU_PANEL_PADDING * 2);
-    this.skillMenuText.setPosition(
+    this.renderPixelTextRows(
+      this.skillMenuRows,
+      skillLines,
       skillPanel.x + MENU_PANEL_PADDING,
       skillPanel.y + MENU_PANEL_PADDING,
+      SKILL_PANEL_ROW_HEIGHT,
     );
-    this.skillMenuText.setText(skillLines.join("\n"));
-    this.skillMenuText.setVisible(true);
   }
 
   private getCommandPanelBounds(width: number, height: number): MenuPanelBounds {
