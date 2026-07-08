@@ -53,6 +53,8 @@ import {
   COMMAND_PANEL_WIDTH,
   DAMAGE_TEXT_COLOR,
   FLOATING_FEEDBACK_DURATION_MS,
+  FLOATING_FEEDBACK_OUTLINE_COLOR,
+  FLOATING_FEEDBACK_OUTLINE_THICKNESS,
   FLOATING_FEEDBACK_RISE_Y,
   FLOATING_FEEDBACK_STACK_OFFSET_Y,
   HEAL_TEXT_COLOR,
@@ -1466,6 +1468,10 @@ export class BattleScene extends Phaser.Scene {
         display.text,
       )
         .setAlign("center")
+        .setOutline(
+          FLOATING_FEEDBACK_OUTLINE_COLOR,
+          FLOATING_FEEDBACK_OUTLINE_THICKNESS,
+        )
         .setTint(display.color);
       text.setDepth(1100);
 

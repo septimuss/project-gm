@@ -10,12 +10,25 @@ import {
 
 export type BattlePixelTextAlign = "left" | "center" | "right";
 
+const OUTLINE_OFFSETS = [
+  { x: -1, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: -1 },
+  { x: 0, y: 1 },
+] as const;
+
 export class BattlePixelText extends Phaser.GameObjects.Container {
+  private outlineGlyphs: Phaser.GameObjects.Image[][] = OUTLINE_OFFSETS.map(
+    () => [],
+  );
   private glyphs: Phaser.GameObjects.Image[] = [];
   private textValue = "";
   private align: BattlePixelTextAlign = "left";
   private tintColor = BATTLE_PIXEL_FONT_DEFAULT_TINT;
   private letterSpacing = BATTLE_PIXEL_FONT_LETTER_SPACING;
+  private outlineEnabled = false;
+  private outlineColor = 0x000000;
+  private outlineThickness = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, text = "") {
     super(scene, Math.round(x), Math.round(y));
@@ -52,6 +65,23 @@ export class BattlePixelText extends Phaser.GameObjects.Container {
     return this;
   }
 
+  setOutline(color: number, thickness = 1): this {
+    this.outlineColor = color;
+    this.outlineThickness = Math.min(Math.max(Math.trunc(thickness), 0), 1);
+    this.outlineEnabled = this.outlineThickness > 0;
+    this.layoutGlyphs();
+
+    return this;
+  }
+
+  clearOutline(): this {
+    this.outlineEnabled = false;
+    this.outlineThickness = 0;
+    this.hideOutlineGlyphs(0);
+
+    return this;
+  }
+
   setScale(x = 1, y?: number): this {
     const scale = Math.max(1, Math.trunc(x));
     super.setScale(scale, Math.max(1, Math.trunc(y ?? scale)));
@@ -63,6 +93,8 @@ export class BattlePixelText extends Phaser.GameObjects.Container {
     const textLength = this.textValue.length;
     const width = this.getTextWidth(textLength);
     const offsetX = this.getAlignOffsetX(width);
+
+    this.layoutOutlineGlyphs(textLength, offsetX);
 
     for (let index = 0; index < textLength; index += 1) {
       const glyph = this.glyphs[index] ?? this.createGlyph();
@@ -89,6 +121,48 @@ export class BattlePixelText extends Phaser.GameObjects.Container {
     this.setSize(width, BATTLE_PIXEL_FONT_FRAME_HEIGHT);
   }
 
+  private layoutOutlineGlyphs(textLength: number, offsetX: number): void {
+    if (!this.outlineEnabled) {
+      this.hideOutlineGlyphs(0);
+      return;
+    }
+
+    OUTLINE_OFFSETS.forEach((offset, offsetIndex) => {
+      const glyphs = this.outlineGlyphs[offsetIndex];
+
+      for (let index = 0; index < textLength; index += 1) {
+        const glyph = glyphs[index] ?? this.createOutlineGlyph(offsetIndex);
+        const frame = this.getFrameIndex(this.textValue[index]);
+
+        glyph
+          .setFrame(frame)
+          .setPosition(
+            Math.round(
+              offsetX +
+                index *
+                  (BATTLE_PIXEL_FONT_FRAME_WIDTH + this.letterSpacing) +
+                offset.x * this.outlineThickness,
+            ),
+            offset.y * this.outlineThickness,
+          )
+          .setVisible(true)
+          .setTint(this.outlineColor);
+      }
+
+      for (let index = textLength; index < glyphs.length; index += 1) {
+        glyphs[index].setVisible(false);
+      }
+    });
+  }
+
+  private hideOutlineGlyphs(startIndex: number): void {
+    this.outlineGlyphs.forEach((glyphs) => {
+      for (let index = startIndex; index < glyphs.length; index += 1) {
+        glyphs[index].setVisible(false);
+      }
+    });
+  }
+
   private createGlyph(): Phaser.GameObjects.Image {
     const glyph = new Phaser.GameObjects.Image(
       this.scene,
@@ -100,6 +174,21 @@ export class BattlePixelText extends Phaser.GameObjects.Container {
     glyph.setOrigin(0, 0);
     this.add(glyph);
     this.glyphs.push(glyph);
+
+    return glyph;
+  }
+
+  private createOutlineGlyph(offsetIndex: number): Phaser.GameObjects.Image {
+    const glyph = new Phaser.GameObjects.Image(
+      this.scene,
+      0,
+      0,
+      BATTLE_PIXEL_FONT_KEY,
+      0,
+    );
+    glyph.setOrigin(0, 0);
+    this.addAt(glyph, 0);
+    this.outlineGlyphs[offsetIndex].push(glyph);
 
     return glyph;
   }
