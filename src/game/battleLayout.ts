@@ -1,16 +1,16 @@
 import type { BattleActor } from "../core/battle/BattleActor";
 
 export const BATTLE_ALLY_POSITIONS = [
-  { x: 150, y: 126 },
-  { x: 110, y: 188 },
-  { x: 150, y: 250 },
-  { x: 190, y: 188 },
+  { x: 490, y: 126 },
+  { x: 530, y: 188 },
+  { x: 490, y: 250 },
+  { x: 450, y: 188 },
 ] as const;
 
 export const BATTLE_ENEMY_POSITIONS = [
-  { x: 460, y: 126 },
-  { x: 500, y: 188 },
-  { x: 460, y: 250 },
+  { x: 150, y: 126 },
+  { x: 110, y: 188 },
+  { x: 150, y: 250 },
 ] as const;
 
 export const BATTLE_ACTOR_PLACEHOLDER_WIDTH = 48;

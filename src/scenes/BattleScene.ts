@@ -1584,7 +1584,7 @@ export class BattleScene extends Phaser.Scene {
       ? this.actorContainersById.get(activeActor.id)
       : undefined;
 
-    if (!activeActorContainer) {
+    if (!activeActor || !activeActorContainer) {
       return {
         x: this.clampPanelX(this.scale.width - width - MENU_PANEL_PADDING, width),
         y: this.clampPanelY(56, height),
@@ -1600,8 +1600,11 @@ export class BattleScene extends Phaser.Scene {
       activeActorContainer.x - BATTLE_ACTOR_PLACEHOLDER_WIDTH / 2 -
       MENU_PANEL_GAP -
       width;
-    const x =
-      rightX + width <= this.scale.width - MENU_PANEL_PADDING ? rightX : leftX;
+    const preferredX = this.isAllyActor(activeActor) ? leftX : rightX;
+    const fallbackX = this.isAllyActor(activeActor) ? rightX : leftX;
+    const x = this.canPlacePanelX(preferredX, width)
+      ? preferredX
+      : fallbackX;
 
     return {
       x: this.clampPanelX(x, width),
@@ -1635,6 +1638,13 @@ export class BattleScene extends Phaser.Scene {
       x,
       MENU_PANEL_PADDING,
       this.scale.width - width - MENU_PANEL_PADDING,
+    );
+  }
+
+  private canPlacePanelX(x: number, width: number): boolean {
+    return (
+      x >= MENU_PANEL_PADDING &&
+      x + width <= this.scale.width - MENU_PANEL_PADDING
     );
   }
 
