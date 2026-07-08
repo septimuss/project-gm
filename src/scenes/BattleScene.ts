@@ -37,12 +37,18 @@ import { validateChapter1Data } from "../data/validateData";
 import {
   BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
   BATTLE_ACTOR_PLACEHOLDER_WIDTH,
+  type BattleSlotLayout,
+  getBattleActorSlot,
   getBattleActorPosition,
+  getBattleHpBarPosition,
+  getBattleTargetCursorPosition,
 } from "../game/battleLayout";
 import {
   ACTION_FEEDBACK_WAIT_MS,
   ACTIVE_HP_BORDER_COLOR,
   COMMAND_PANEL_BACKGROUND_COLOR,
+  COMMAND_PANEL_GAP,
+  COMMAND_PANEL_OFFSET_Y_FROM_SLOT_TOP,
   COMMAND_PANEL_ROW_HEIGHT,
   COMMAND_PANEL_WIDTH,
   DAMAGE_TEXT_COLOR,
@@ -51,17 +57,15 @@ import {
   FLOATING_FEEDBACK_STACK_OFFSET_Y,
   HEAL_TEXT_COLOR,
   HP_BAR_HEIGHT,
-  HP_BAR_OFFSET_Y,
   HP_BAR_WIDTH,
   HP_EMPTY_COLOR,
   HP_FILL_COLOR,
-  HP_TEXT_OFFSET_Y,
+  HP_TEXT_OFFSET_Y_FROM_BAR,
   MISS_TEXT_COLOR,
   NORMAL_HP_BORDER_COLOR,
   SKILL_PANEL_ROW_HEIGHT,
   SKILL_PANEL_WIDTH,
   TARGET_CURSOR_HEIGHT,
-  TARGET_CURSOR_OFFSET_Y,
   TARGET_CURSOR_WIDTH,
   TURN_LABEL_Y,
 } from "../game/battleVisualConfig";
@@ -120,7 +124,6 @@ type BattleMenuPanelBackground =
 
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
 const MENU_PANEL_PADDING = 6;
-const MENU_PANEL_GAP = 4;
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
@@ -129,6 +132,7 @@ export class BattleScene extends Phaser.Scene {
   private worldCamera?: Phaser.Cameras.Scene2D.Camera;
   private uiCamera?: Phaser.Cameras.Scene2D.Camera;
   private actorContainersById = new Map<string, Phaser.GameObjects.Container>();
+  private actorSlotById = new Map<string, BattleSlotLayout>();
   private actorBodyById = new Map<string, BattleActorBody>();
   private actorHpTextById = new Map<string, BattlePixelText>();
   private actorHpBarBackgroundById = new Map<
@@ -294,6 +298,7 @@ export class BattleScene extends Phaser.Scene {
   private createBattleWorldObjects(): void {
     this.worldLayer?.removeAll(true);
     this.actorContainersById.clear();
+    this.actorSlotById.clear();
     this.actorBodyById.clear();
     this.actorHpTextById.clear();
     this.actorHpBarBackgroundById.clear();
@@ -354,34 +359,43 @@ export class BattleScene extends Phaser.Scene {
       const actorAllyIndex = this.isAllyActor(actor) ? allyIndex++ : 0;
       const actorEnemyIndex =
         actor.kind === "monster" || actor.kind === "boss" ? enemyIndex++ : 0;
+      const slot = getBattleActorSlot(actor, actorAllyIndex, actorEnemyIndex);
       const position = getBattleActorPosition(
         actor,
         actorAllyIndex,
         actorEnemyIndex,
       );
+      const hpBarPosition = getBattleHpBarPosition(slot);
+      const hpBarLocalX = Math.round(hpBarPosition.x - position.x);
+      const hpBarLocalY = Math.round(hpBarPosition.y - position.y);
       const container = this.add.container(position.x, position.y);
+      container.setDepth(100 + slot.y);
       const body = this.createBattleActorBody(actor);
       const hpBarBackground = this.add.rectangle(
-        0,
-        HP_BAR_OFFSET_Y,
+        hpBarLocalX,
+        hpBarLocalY,
         HP_BAR_WIDTH,
         HP_BAR_HEIGHT,
         HP_EMPTY_COLOR,
       );
       const hpBarFill = this.add.rectangle(
-        -HP_BAR_WIDTH / 2,
-        HP_BAR_OFFSET_Y,
+        hpBarLocalX - HP_BAR_WIDTH / 2,
+        hpBarLocalY,
         HP_BAR_WIDTH,
         HP_BAR_HEIGHT,
         HP_FILL_COLOR,
       );
       const hpBarBorder = this.add.rectangle(
-        0,
-        HP_BAR_OFFSET_Y,
+        hpBarLocalX,
+        hpBarLocalY,
         HP_BAR_WIDTH,
         HP_BAR_HEIGHT,
       );
-      const hpText = new BattlePixelText(this, 0, HP_TEXT_OFFSET_Y)
+      const hpText = new BattlePixelText(
+        this,
+        hpBarLocalX,
+        hpBarLocalY + HP_TEXT_OFFSET_Y_FROM_BAR,
+      )
         .setAlign("center")
         .setTint(0xffffff);
 
@@ -394,6 +408,7 @@ export class BattleScene extends Phaser.Scene {
       this.worldLayer?.add(container);
 
       this.actorContainersById.set(actor.id, container);
+      this.actorSlotById.set(actor.id, slot);
       this.actorBodyById.set(actor.id, body);
       this.actorHpTextById.set(actor.id, hpText);
       this.actorHpBarBackgroundById.set(actor.id, hpBarBackground);
@@ -504,13 +519,15 @@ export class BattleScene extends Phaser.Scene {
       return sprite;
     }
 
-    return this.add.rectangle(
+    return this.add
+      .rectangle(
       0,
       0,
       BATTLE_ACTOR_PLACEHOLDER_WIDTH,
       BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
       this.getActorBodyColor(actor),
-    );
+      )
+      .setOrigin(0.5, 1);
   }
 
   private isActorPlaceholderBody(
@@ -532,6 +549,7 @@ export class BattleScene extends Phaser.Scene {
       const cursor = this.add.image(0, 0, "battle_cursor_target");
       cursor.setOrigin(0.5);
       cursor.setVisible(false);
+      cursor.setDepth(1000);
       this.worldLayer?.add(cursor);
       this.targetCursors.push(cursor);
 
@@ -551,6 +569,7 @@ export class BattleScene extends Phaser.Scene {
     );
     cursor.setOrigin(0.5);
     cursor.setVisible(false);
+    cursor.setDepth(1000);
     this.worldLayer?.add(cursor);
     this.targetCursors.push(cursor);
 
@@ -561,16 +580,17 @@ export class BattleScene extends Phaser.Scene {
     let visibleCursorCount = 0;
 
     targets.forEach((target) => {
-      const container = this.actorContainersById.get(target.id);
+      const slot = this.actorSlotById.get(target.id);
 
-      if (!container) {
+      if (!slot) {
         return;
       }
 
       const cursor =
         this.targetCursors[visibleCursorCount] ?? this.createTargetCursor();
+      const position = getBattleTargetCursorPosition(slot);
 
-      cursor.setPosition(container.x, container.y + TARGET_CURSOR_OFFSET_Y);
+      cursor.setPosition(position.x, position.y);
       cursor.setVisible(true);
       visibleCursorCount += 1;
     });
@@ -1365,26 +1385,26 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
 
-      const container = this.actorContainersById.get(feedback.targetActorId);
+      const slot = this.actorSlotById.get(feedback.targetActorId);
 
-      if (!container) {
+      if (!slot) {
         return;
       }
 
       const stackIndex = stackCountsByActorId.get(feedback.targetActorId) ?? 0;
       stackCountsByActorId.set(feedback.targetActorId, stackIndex + 1);
+      const feedbackPosition = getBattleTargetCursorPosition(slot);
 
       const text = new BattlePixelText(
         this,
-        container.x,
-        container.y - BATTLE_ACTOR_PLACEHOLDER_HEIGHT / 2 -
-          12 -
-          Math.floor(BATTLE_PIXEL_FONT_FRAME_HEIGHT / 2) -
+        feedbackPosition.x,
+        feedbackPosition.y -
           stackIndex * FLOATING_FEEDBACK_STACK_OFFSET_Y,
         display.text,
       )
         .setAlign("center")
         .setTint(display.color);
+      text.setDepth(1100);
 
       this.worldLayer?.add(text);
 
@@ -1693,11 +1713,11 @@ export class BattleScene extends Phaser.Scene {
     const activeActor = this.battleState
       ? getActiveActor(this.battleState)
       : undefined;
-    const activeActorContainer = activeActor
-      ? this.actorContainersById.get(activeActor.id)
+    const activeActorSlot = activeActor
+      ? this.actorSlotById.get(activeActor.id)
       : undefined;
 
-    if (!activeActor || !activeActorContainer) {
+    if (!activeActor || !activeActorSlot) {
       return {
         x: this.clampPanelX(this.scale.width - width - MENU_PANEL_PADDING, width),
         y: this.clampPanelY(56, height),
@@ -1706,22 +1726,20 @@ export class BattleScene extends Phaser.Scene {
       };
     }
 
-    const rightX =
-      activeActorContainer.x + BATTLE_ACTOR_PLACEHOLDER_WIDTH / 2 +
-      MENU_PANEL_GAP;
-    const leftX =
-      activeActorContainer.x - BATTLE_ACTOR_PLACEHOLDER_WIDTH / 2 -
-      MENU_PANEL_GAP -
-      width;
-    const preferredX = this.isAllyActor(activeActor) ? leftX : rightX;
-    const fallbackX = this.isAllyActor(activeActor) ? rightX : leftX;
+    const rightX = activeActorSlot.x + activeActorSlot.width + COMMAND_PANEL_GAP;
+    const leftX = activeActorSlot.x - COMMAND_PANEL_GAP - width;
+    const preferredX = activeActorSlot.side === "right" ? leftX : rightX;
+    const fallbackX = activeActorSlot.side === "right" ? rightX : leftX;
     const x = this.canPlacePanelX(preferredX, width)
       ? preferredX
       : fallbackX;
 
     return {
       x: this.clampPanelX(x, width),
-      y: this.clampPanelY(activeActorContainer.y - height / 2, height),
+      y: this.clampPanelY(
+        activeActorSlot.y + COMMAND_PANEL_OFFSET_Y_FROM_SLOT_TOP,
+        height,
+      ),
       width,
       height,
     };
@@ -1731,12 +1749,19 @@ export class BattleScene extends Phaser.Scene {
     commandPanel: MenuPanelBounds,
     height: number,
   ): MenuPanelBounds {
-    const rightX = commandPanel.x + commandPanel.width + MENU_PANEL_GAP;
-    const leftX = commandPanel.x - SKILL_PANEL_WIDTH - MENU_PANEL_GAP;
-    const x =
-      rightX + SKILL_PANEL_WIDTH <= this.scale.width - MENU_PANEL_PADDING
-        ? rightX
-        : leftX;
+    const activeActor = this.battleState
+      ? getActiveActor(this.battleState)
+      : undefined;
+    const activeActorSlot = activeActor
+      ? this.actorSlotById.get(activeActor.id)
+      : undefined;
+    const rightX = commandPanel.x + commandPanel.width + COMMAND_PANEL_GAP;
+    const leftX = commandPanel.x - SKILL_PANEL_WIDTH - COMMAND_PANEL_GAP;
+    const preferredX = activeActorSlot?.side === "right" ? leftX : rightX;
+    const fallbackX = activeActorSlot?.side === "right" ? rightX : leftX;
+    const x = this.canPlacePanelX(preferredX, SKILL_PANEL_WIDTH)
+      ? preferredX
+      : fallbackX;
 
     return {
       x: this.clampPanelX(x, SKILL_PANEL_WIDTH),

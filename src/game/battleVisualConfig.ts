@@ -6,15 +6,15 @@ export const FLOATING_FEEDBACK_STACK_OFFSET_Y = 14;
 
 export const HP_BAR_WIDTH = 48;
 export const HP_BAR_HEIGHT = 5;
-export const HP_BAR_OFFSET_Y = 32;
-export const HP_TEXT_OFFSET_Y = 43;
+export const HP_TEXT_OFFSET_Y_FROM_BAR = 8;
 
-export const TARGET_CURSOR_OFFSET_Y = -42;
 export const TARGET_CURSOR_WIDTH = 18;
 export const TARGET_CURSOR_HEIGHT = 16;
 
 export const COMMAND_PANEL_WIDTH = 104;
 export const COMMAND_PANEL_ROW_HEIGHT = 22;
+export const COMMAND_PANEL_GAP = 4;
+export const COMMAND_PANEL_OFFSET_Y_FROM_SLOT_TOP = 20;
 
 export const SKILL_PANEL_WIDTH = 160;
 export const SKILL_PANEL_ROW_HEIGHT = 22;
