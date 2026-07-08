@@ -105,6 +105,10 @@ type BattleActorBody =
   | Phaser.GameObjects.Rectangle
   | Phaser.GameObjects.Image;
 
+type BattleTargetCursor =
+  | Phaser.GameObjects.Image
+  | Phaser.GameObjects.Triangle;
+
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
 const MENU_PANEL_PADDING = 6;
 const MENU_PANEL_GAP = 4;
@@ -127,7 +131,7 @@ export class BattleScene extends Phaser.Scene {
     string,
     Phaser.GameObjects.Rectangle
   >();
-  private targetCursors: Phaser.GameObjects.Triangle[] = [];
+  private targetCursors: BattleTargetCursor[] = [];
   private turnLabelText?: Phaser.GameObjects.Text;
   private battleResultOverlay?: Phaser.GameObjects.Container;
   private battleResultTitleText?: Phaser.GameObjects.Text;
@@ -500,7 +504,17 @@ export class BattleScene extends Phaser.Scene {
     return this.isAllyActor(actor);
   }
 
-  private createTargetCursor(): Phaser.GameObjects.Triangle {
+  private createTargetCursor(): BattleTargetCursor {
+    if (this.textures.exists("battle_cursor_target")) {
+      const cursor = this.add.image(0, 0, "battle_cursor_target");
+      cursor.setOrigin(0.5);
+      cursor.setVisible(false);
+      this.worldLayer?.add(cursor);
+      this.targetCursors.push(cursor);
+
+      return cursor;
+    }
+
     const cursor = this.add.triangle(
       0,
       0,
