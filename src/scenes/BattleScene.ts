@@ -109,6 +109,10 @@ type BattleTargetCursor =
   | Phaser.GameObjects.Image
   | Phaser.GameObjects.Triangle;
 
+type BattleMenuPanelBackground =
+  | Phaser.GameObjects.Image
+  | Phaser.GameObjects.Rectangle;
+
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
 const MENU_PANEL_PADDING = 6;
 const MENU_PANEL_GAP = 4;
@@ -137,9 +141,9 @@ export class BattleScene extends Phaser.Scene {
   private battleResultTitleText?: Phaser.GameObjects.Text;
   private battleResultPromptText?: Phaser.GameObjects.Text;
   private debugMessageText?: Phaser.GameObjects.Text;
-  private commandPanelBackground?: Phaser.GameObjects.Rectangle;
+  private commandPanelBackground?: BattleMenuPanelBackground;
   private menuText?: Phaser.GameObjects.Text;
-  private skillPanelBackground?: Phaser.GameObjects.Rectangle;
+  private skillPanelBackground?: BattleMenuPanelBackground;
   private skillMenuText?: Phaser.GameObjects.Text;
   private hintText?: Phaser.GameObjects.Text;
   private validationText?: Phaser.GameObjects.Text;
@@ -684,33 +688,19 @@ export class BattleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.uiLayer?.add(this.turnLabelText);
-    this.commandPanelBackground = this.add.rectangle(
-      0,
-      0,
+    this.commandPanelBackground = this.createMenuPanelBackground(
+      "battle_command_panel",
       COMMAND_PANEL_WIDTH,
       COMMAND_PANEL_ROW_HEIGHT * PLAYER_BATTLE_COMMANDS.length +
         MENU_PANEL_PADDING * 2,
-      COMMAND_PANEL_BACKGROUND_COLOR,
-      0.88,
     );
-    this.commandPanelBackground.setOrigin(0, 0);
-    this.commandPanelBackground.setStrokeStyle(1, 0xffffff, 0.45);
-    this.commandPanelBackground.setVisible(false);
-    this.uiLayer?.add(this.commandPanelBackground);
     this.menuText = this.createBattleText(0, 0, COMMAND_PANEL_WIDTH, "9px", 0);
     this.menuText.setVisible(false);
-    this.skillPanelBackground = this.add.rectangle(
-      0,
-      0,
+    this.skillPanelBackground = this.createMenuPanelBackground(
+      "battle_skill_panel",
       SKILL_PANEL_WIDTH,
       SKILL_PANEL_ROW_HEIGHT * 2 + MENU_PANEL_PADDING * 2,
-      COMMAND_PANEL_BACKGROUND_COLOR,
-      0.88,
     );
-    this.skillPanelBackground.setOrigin(0, 0);
-    this.skillPanelBackground.setStrokeStyle(1, 0xffffff, 0.45);
-    this.skillPanelBackground.setVisible(false);
-    this.uiLayer?.add(this.skillPanelBackground);
     this.skillMenuText = this.createBattleText(0, 0, SKILL_PANEL_WIDTH, "9px", 0);
     this.skillMenuText.setVisible(false);
     this.hintText = this.createBattleText(16, 328, 600, "9px", 0);
@@ -726,6 +716,57 @@ export class BattleScene extends Phaser.Scene {
     this.debugMessageText.setVisible(false);
     this.uiLayer?.add(this.debugMessageText);
     this.createBattleResultOverlay();
+  }
+
+  private createMenuPanelBackground(
+    textureKey: string,
+    width: number,
+    height: number,
+  ): BattleMenuPanelBackground {
+    const background = this.textures.exists(textureKey)
+      ? this.add.image(0, 0, textureKey)
+      : this.add.rectangle(
+          0,
+          0,
+          width,
+          height,
+          COMMAND_PANEL_BACKGROUND_COLOR,
+          0.88,
+        );
+
+    background.setOrigin(0, 0);
+
+    if (background instanceof Phaser.GameObjects.Rectangle) {
+      background.setStrokeStyle(1, 0xffffff, 0.45);
+    }
+
+    this.setMenuPanelBackgroundSize(background, width, height);
+    background.setVisible(false);
+    this.uiLayer?.add(background);
+
+    return background;
+  }
+
+  private setMenuPanelBackgroundBounds(
+    background: BattleMenuPanelBackground,
+    bounds: MenuPanelBounds,
+  ): void {
+    background.setPosition(bounds.x, bounds.y);
+    this.setMenuPanelBackgroundSize(background, bounds.width, bounds.height);
+  }
+
+  private setMenuPanelBackgroundSize(
+    background: BattleMenuPanelBackground,
+    width: number,
+    height: number,
+  ): void {
+    if (background instanceof Phaser.GameObjects.Image) {
+      background.setDisplaySize(width, height);
+      return;
+    }
+
+    background.width = width;
+    background.height = height;
   }
 
   private createBattleText(
@@ -1551,9 +1592,10 @@ export class BattleScene extends Phaser.Scene {
       commandPanelHeight,
     );
 
-    this.commandPanelBackground.setPosition(commandPanel.x, commandPanel.y);
-    this.commandPanelBackground.width = commandPanel.width;
-    this.commandPanelBackground.height = commandPanel.height;
+    this.setMenuPanelBackgroundBounds(
+      this.commandPanelBackground,
+      commandPanel,
+    );
     this.commandPanelBackground.setVisible(true);
     this.menuText.setWordWrapWidth(commandPanel.width - MENU_PANEL_PADDING * 2);
     this.menuText.setPosition(
@@ -1577,9 +1619,7 @@ export class BattleScene extends Phaser.Scene {
       skillPanelHeight,
     );
 
-    this.skillPanelBackground.setPosition(skillPanel.x, skillPanel.y);
-    this.skillPanelBackground.width = skillPanel.width;
-    this.skillPanelBackground.height = skillPanel.height;
+    this.setMenuPanelBackgroundBounds(this.skillPanelBackground, skillPanel);
     this.skillPanelBackground.setVisible(true);
     this.skillMenuText.setWordWrapWidth(skillPanel.width - MENU_PANEL_PADDING * 2);
     this.skillMenuText.setPosition(
