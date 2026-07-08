@@ -92,5 +92,6 @@ export const chapter1Monsters: MonsterData[] = [
       { action: "skill", skillId: "S_01", rate: 40 },
     ],
     effectKey: "goblin_king",
+    battleSpriteKey: "battle_actor_boss_01",
   },
 ];

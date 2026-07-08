@@ -33,6 +33,10 @@ export const battleAssets: BattleAssetDefinition[] = [
     path: "/assets/battle/monsters/battle_actor_mon_03.png",
   },
   {
+    id: "battle_actor_boss_01",
+    path: "/assets/battle/bosses/battle_actor_boss_01.png",
+  },
+  {
     id: "battle_cursor_target",
     path: "/assets/ui/battle_cursor_target.png",
   },
