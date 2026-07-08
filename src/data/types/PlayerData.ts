@@ -7,4 +7,5 @@ export interface PlayerData {
   level: number;
   stats: BattleStats;
   skillIds: SkillId[];
+  battleSpriteKey?: string;
 }

@@ -20,6 +20,7 @@ export const chapter1Monsters: MonsterData[] = [
     drops: [],
     aiPattern: [{ action: "attack", rate: 100 }],
     effectKey: "slime",
+    battleSpriteKey: "battle_actor_mon_01",
   },
   {
     id: "MON_02",
@@ -43,6 +44,7 @@ export const chapter1Monsters: MonsterData[] = [
       { action: "skill", skillId: "S_01", rate: 25 },
     ],
     effectKey: "goblin",
+    battleSpriteKey: "battle_actor_mon_02",
   },
   {
     id: "MON_03",
@@ -66,6 +68,7 @@ export const chapter1Monsters: MonsterData[] = [
       { action: "skill", skillId: "S_03", rate: 30 },
     ],
     effectKey: "hornet",
+    battleSpriteKey: "battle_actor_mon_03",
   },
   {
     id: "BOSS_01",

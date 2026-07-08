@@ -23,4 +23,5 @@ export interface MonsterData {
   drops: MonsterDropEntry[];
   aiPattern: MonsterAiEntry[];
   effectKey: string;
+  battleSpriteKey?: string;
 }
