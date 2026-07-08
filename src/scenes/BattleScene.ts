@@ -136,6 +136,7 @@ export class BattleScene extends Phaser.Scene {
     Phaser.GameObjects.Rectangle
   >();
   private targetCursors: BattleTargetCursor[] = [];
+  private turnLabelPlate?: Phaser.GameObjects.Image;
   private turnLabelText?: Phaser.GameObjects.Text;
   private battleResultOverlay?: Phaser.GameObjects.Container;
   private battleResultTitleText?: Phaser.GameObjects.Text;
@@ -678,6 +679,13 @@ export class BattleScene extends Phaser.Scene {
     this.validationText?.destroy();
     this.clearBattleTextObjects();
 
+    if (this.textures.exists("battle_turn_plate")) {
+      this.turnLabelPlate = this.add
+        .image(this.scale.width / 2, TURN_LABEL_Y, "battle_turn_plate")
+        .setOrigin(0.5);
+      this.uiLayer?.add(this.turnLabelPlate);
+    }
+
     this.turnLabelText = this.add
       .text(this.scale.width / 2, TURN_LABEL_Y, "", {
         fontFamily: "monospace",
@@ -788,6 +796,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private clearBattleTextObjects(): void {
+    this.turnLabelPlate?.destroy();
     this.turnLabelText?.destroy();
     this.battleResultOverlay?.destroy(true);
     this.debugMessageText?.destroy();
@@ -796,6 +805,7 @@ export class BattleScene extends Phaser.Scene {
     this.skillPanelBackground?.destroy();
     this.skillMenuText?.destroy();
     this.hintText?.destroy();
+    this.turnLabelPlate = undefined;
     this.turnLabelText = undefined;
     this.battleResultOverlay = undefined;
     this.battleResultTitleText = undefined;
@@ -854,7 +864,9 @@ export class BattleScene extends Phaser.Scene {
       this.scale.width / 2,
       this.scale.height / 2,
     );
-    const background = this.add.rectangle(0, 0, 220, 92, 0x000000, 0.72);
+    const background = this.textures.exists("battle_result_panel")
+      ? this.add.image(0, 0, "battle_result_panel")
+      : this.add.rectangle(0, 0, 220, 92, 0x000000, 0.72);
     const titleText = this.add
       .text(0, -14, "", {
         fontFamily: "monospace",
@@ -872,7 +884,9 @@ export class BattleScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
-    background.setStrokeStyle(1, 0xffffff, 0.6);
+    if (background instanceof Phaser.GameObjects.Rectangle) {
+      background.setStrokeStyle(1, 0xffffff, 0.6);
+    }
     overlay.add([background, titleText, promptText]);
     overlay.setVisible(false);
     this.uiLayer?.add(overlay);
@@ -1532,6 +1546,7 @@ export class BattleScene extends Phaser.Scene {
 
   private updateTurnLabel(): void {
     this.turnLabelText?.setText(`TURN ${this.battleTurnNumber}`);
+    this.turnLabelPlate?.setPosition(this.scale.width / 2, TURN_LABEL_Y);
     this.turnLabelText?.setPosition(this.scale.width / 2, TURN_LABEL_Y);
   }
 
