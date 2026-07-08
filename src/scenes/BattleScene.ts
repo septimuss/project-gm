@@ -156,6 +156,7 @@ export class BattleScene extends Phaser.Scene {
   private pendingSkill?: SkillData;
   private pendingSkillSource?: PendingSkillSource;
   private actionFeedbackCursorTargetIds: string[] = [];
+  private missingBattleTextureWarnings = new Set<string>();
   private debugMessagesVisible = false;
   private actionFeedbackTimer?: Phaser.Time.TimerEvent;
   private battleTurnNumber = 1;
@@ -302,7 +303,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private addBattleBackground(): void {
-    if (this.textures.exists("battle_bg_forest_01")) {
+    if (this.hasBattleTexture("battle_bg_forest_01")) {
       const background = this.add.image(0, 0, "battle_bg_forest_01");
       background.setOrigin(0, 0);
       this.worldLayer?.add(background);
@@ -318,6 +319,22 @@ export class BattleScene extends Phaser.Scene {
     );
     background.setOrigin(0, 0);
     this.worldLayer?.add(background);
+  }
+
+  private hasBattleTexture(textureKey: string): boolean {
+    if (this.textures.exists(textureKey)) {
+      return true;
+    }
+
+    if (
+      import.meta.env.DEV &&
+      !this.missingBattleTextureWarnings.has(textureKey)
+    ) {
+      console.warn(`Missing battle texture: ${textureKey}`);
+      this.missingBattleTextureWarnings.add(textureKey);
+    }
+
+    return false;
   }
 
   private createBattleActorPlaceholders(): void {
@@ -478,7 +495,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createBattleActorBody(actor: BattleActor): BattleActorBody {
-    if (actor.battleSpriteKey && this.textures.exists(actor.battleSpriteKey)) {
+    if (actor.battleSpriteKey && this.hasBattleTexture(actor.battleSpriteKey)) {
       const sprite = this.add.image(0, 0, actor.battleSpriteKey);
       sprite.setOrigin(0.5, 1);
       sprite.setFlipX(this.shouldFlipActorSprite(actor));
@@ -510,7 +527,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createTargetCursor(): BattleTargetCursor {
-    if (this.textures.exists("battle_cursor_target")) {
+    if (this.hasBattleTexture("battle_cursor_target")) {
       const cursor = this.add.image(0, 0, "battle_cursor_target");
       cursor.setOrigin(0.5);
       cursor.setVisible(false);
@@ -679,7 +696,7 @@ export class BattleScene extends Phaser.Scene {
     this.validationText?.destroy();
     this.clearBattleTextObjects();
 
-    if (this.textures.exists("battle_turn_plate")) {
+    if (this.hasBattleTexture("battle_turn_plate")) {
       this.turnLabelPlate = this.add
         .image(this.scale.width / 2, TURN_LABEL_Y, "battle_turn_plate")
         .setOrigin(0.5);
@@ -731,7 +748,7 @@ export class BattleScene extends Phaser.Scene {
     width: number,
     height: number,
   ): BattleMenuPanelBackground {
-    const background = this.textures.exists(textureKey)
+    const background = this.hasBattleTexture(textureKey)
       ? this.add.image(0, 0, textureKey)
       : this.add.rectangle(
           0,
@@ -864,7 +881,7 @@ export class BattleScene extends Phaser.Scene {
       this.scale.width / 2,
       this.scale.height / 2,
     );
-    const background = this.textures.exists("battle_result_panel")
+    const background = this.hasBattleTexture("battle_result_panel")
       ? this.add.image(0, 0, "battle_result_panel")
       : this.add.rectangle(0, 0, 220, 92, 0x000000, 0.72);
     const titleText = this.add
