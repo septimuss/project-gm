@@ -101,6 +101,10 @@ interface MenuPanelBounds {
   height: number;
 }
 
+type BattleActorBody =
+  | Phaser.GameObjects.Rectangle
+  | Phaser.GameObjects.Image;
+
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
 const MENU_PANEL_PADDING = 6;
 const MENU_PANEL_GAP = 4;
@@ -112,7 +116,7 @@ export class BattleScene extends Phaser.Scene {
   private worldCamera?: Phaser.Cameras.Scene2D.Camera;
   private uiCamera?: Phaser.Cameras.Scene2D.Camera;
   private actorContainersById = new Map<string, Phaser.GameObjects.Container>();
-  private actorBodyById = new Map<string, Phaser.GameObjects.Rectangle>();
+  private actorBodyById = new Map<string, BattleActorBody>();
   private actorHpTextById = new Map<string, Phaser.GameObjects.Text>();
   private actorHpBarBackgroundById = new Map<
     string,
@@ -316,8 +320,7 @@ export class BattleScene extends Phaser.Scene {
     let enemyIndex = 0;
 
     this.battleState.actors.forEach((actor) => {
-      const actorAllyIndex =
-        actor.kind === "player" || actor.kind === "summon" ? allyIndex++ : 0;
+      const actorAllyIndex = this.isAllyActor(actor) ? allyIndex++ : 0;
       const actorEnemyIndex =
         actor.kind === "monster" || actor.kind === "boss" ? enemyIndex++ : 0;
       const position = getBattleActorPosition(
@@ -326,13 +329,7 @@ export class BattleScene extends Phaser.Scene {
         actorEnemyIndex,
       );
       const container = this.add.container(position.x, position.y);
-      const body = this.add.rectangle(
-        0,
-        0,
-        BATTLE_ACTOR_PLACEHOLDER_WIDTH,
-        BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
-        this.getActorBodyColor(actor),
-      );
+      const body = this.createBattleActorBody(actor);
       const hpBarBackground = this.add.rectangle(
         0,
         HP_BAR_OFFSET_Y,
@@ -362,7 +359,9 @@ export class BattleScene extends Phaser.Scene {
         .setOrigin(0.5);
 
       hpBarFill.setOrigin(0, 0.5);
-      body.setStrokeStyle(2, 0xffffff, 0.45);
+      if (this.isActorPlaceholderBody(body)) {
+        body.setStrokeStyle(2, 0xffffff, 0.45);
+      }
       hpBarBorder.setStrokeStyle(1, NORMAL_HP_BORDER_COLOR, 1);
       container.add([body, hpBarBackground, hpBarFill, hpBarBorder, hpText]);
       this.worldLayer?.add(container);
@@ -396,7 +395,9 @@ export class BattleScene extends Phaser.Scene {
       const hpRatio = Phaser.Math.Clamp(currentHp / actor.stats.maxHp, 0, 1);
 
       container.setAlpha(defeated ? 0.45 : 1);
-      body.setFillStyle(this.getActorBodyColor(actor), defeated ? 0.45 : 1);
+      if (this.isActorPlaceholderBody(body)) {
+        body.setFillStyle(this.getActorBodyColor(actor), defeated ? 0.45 : 1);
+      }
       hpText.setText(`${currentHp}/${actor.stats.maxHp}`);
       hpBarFill.width = HP_BAR_WIDTH * hpRatio;
     });
@@ -425,7 +426,9 @@ export class BattleScene extends Phaser.Scene {
       const selected = selectedTarget?.id === actor.id;
 
       if (defeated) {
-        body.setStrokeStyle(2, 0xffffff, 0.35);
+        if (this.isActorPlaceholderBody(body)) {
+          body.setStrokeStyle(2, 0xffffff, 0.35);
+        }
         hpBarBorder.setStrokeStyle(1, NORMAL_HP_BORDER_COLOR, 0.65);
         return;
       }
@@ -437,11 +440,15 @@ export class BattleScene extends Phaser.Scene {
       );
 
       if (selected) {
-        body.setStrokeStyle(4, 0x66e6ff, 1);
+        if (this.isActorPlaceholderBody(body)) {
+          body.setStrokeStyle(4, 0x66e6ff, 1);
+        }
         return;
       }
 
-      body.setStrokeStyle(2, 0xffffff, 0.45);
+      if (this.isActorPlaceholderBody(body)) {
+        body.setStrokeStyle(2, 0xffffff, 0.45);
+      }
     });
   }
 
@@ -454,11 +461,43 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private getActorBodyColor(actor: BattleActor): number {
-    if (actor.kind === "player" || actor.kind === "summon") {
+    if (this.isAllyActor(actor)) {
       return 0x2450a4;
     }
 
     return actor.kind === "boss" ? 0x7a2f7a : 0x8a3f2b;
+  }
+
+  private createBattleActorBody(actor: BattleActor): BattleActorBody {
+    if (actor.battleSpriteKey && this.textures.exists(actor.battleSpriteKey)) {
+      const sprite = this.add.image(0, 0, actor.battleSpriteKey);
+      sprite.setOrigin(0.5, 1);
+      sprite.setFlipX(this.shouldFlipActorSprite(actor));
+
+      return sprite;
+    }
+
+    return this.add.rectangle(
+      0,
+      0,
+      BATTLE_ACTOR_PLACEHOLDER_WIDTH,
+      BATTLE_ACTOR_PLACEHOLDER_HEIGHT,
+      this.getActorBodyColor(actor),
+    );
+  }
+
+  private isActorPlaceholderBody(
+    body: BattleActorBody,
+  ): body is Phaser.GameObjects.Rectangle {
+    return body instanceof Phaser.GameObjects.Rectangle;
+  }
+
+  private isAllyActor(actor: BattleActor): boolean {
+    return actor.kind === "player" || actor.kind === "summon";
+  }
+
+  private shouldFlipActorSprite(actor: BattleActor): boolean {
+    return this.isAllyActor(actor);
   }
 
   private createTargetCursor(): Phaser.GameObjects.Triangle {
