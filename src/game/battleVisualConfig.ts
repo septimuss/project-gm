@@ -1,12 +1,12 @@
-export const FLOATING_FEEDBACK_DURATION_MS = 650;
-export const ACTION_FEEDBACK_WAIT_MS = 550;
+export const FLOATING_FEEDBACK_DURATION_MS = 1100;
+export const ACTION_FEEDBACK_WAIT_MS = 800;
 
-export const FLOATING_FEEDBACK_RISE_Y = 28;
-export const FLOATING_FEEDBACK_STACK_OFFSET_Y = 14;
+export const FLOATING_FEEDBACK_RISE_Y = 18;
+export const FLOATING_FEEDBACK_STACK_OFFSET_Y = 18;
 
 export const HP_BAR_WIDTH = 48;
 export const HP_BAR_HEIGHT = 5;
-export const HP_TEXT_OFFSET_Y_FROM_BAR = 8;
+export const HP_TEXT_OFFSET_Y_FROM_BAR = -10;
 
 export const TARGET_CURSOR_WIDTH = 18;
 export const TARGET_CURSOR_HEIGHT = 16;
