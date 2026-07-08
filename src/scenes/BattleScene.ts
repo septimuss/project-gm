@@ -283,6 +283,19 @@ export class BattleScene extends Phaser.Scene {
     this.targetCursors = [];
     this.actionFeedbackCursorTargetIds = [];
 
+    this.addBattleBackground();
+    this.createBattleActorPlaceholders();
+    this.refreshBattleActorVisuals();
+  }
+
+  private addBattleBackground(): void {
+    if (this.textures.exists("battle_bg_forest_01")) {
+      const background = this.add.image(0, 0, "battle_bg_forest_01");
+      background.setOrigin(0, 0);
+      this.worldLayer?.add(background);
+      return;
+    }
+
     const background = this.add.rectangle(
       0,
       0,
@@ -291,10 +304,7 @@ export class BattleScene extends Phaser.Scene {
       0x101018,
     );
     background.setOrigin(0, 0);
-
     this.worldLayer?.add(background);
-    this.createBattleActorPlaceholders();
-    this.refreshBattleActorVisuals();
   }
 
   private createBattleActorPlaceholders(): void {
