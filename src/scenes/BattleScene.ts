@@ -124,6 +124,7 @@ type BattleMenuPanelBackground =
 
 const DEFAULT_ENCOUNTER_ID = "ENC_001";
 const MENU_PANEL_PADDING = 6;
+const ENEMY_ACTION_DELAY_MS = 300;
 
 export class BattleScene extends Phaser.Scene {
   private battleState?: BattleState;
@@ -168,6 +169,7 @@ export class BattleScene extends Phaser.Scene {
   private missingBattleTextureWarnings = new Set<string>();
   private debugMessagesVisible = false;
   private actionFeedbackTimer?: Phaser.Time.TimerEvent;
+  private enemyActionTimer?: Phaser.Time.TimerEvent;
   private battleTurnNumber = 1;
   private encounterId = DEFAULT_ENCOUNTER_ID;
   private returnFieldId?: FieldId;
@@ -192,6 +194,7 @@ export class BattleScene extends Phaser.Scene {
     this.debugMessagesVisible = false;
     this.actionFeedbackTimer?.remove(false);
     this.actionFeedbackTimer = undefined;
+    this.cancelEnemyActionTimer();
     this.battleTurnNumber = 1;
     this.encounterId = data.encounterId ?? DEFAULT_ENCOUNTER_ID;
     this.returnFieldId = data.returnFieldId;
@@ -935,6 +938,12 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private handleBack(): void {
+    if (this.uiPhase === "target_select") {
+      this.cancelTargetSelection();
+    }
+  }
+
   private createBattleResultOverlay(): void {
     const overlay = this.add.container(
       this.scale.width / 2,
@@ -982,15 +991,11 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (this.uiPhase === "target_select") {
-      this.uiPhase = this.pendingSkillSource === "skill" ? "skill_select" : "command";
-      this.pendingSkill = undefined;
-      this.pendingSkillSource = undefined;
-      this.selectedTargetIndex = 0;
-      this.hideTargetCursors();
-      this.redrawBattleText();
+      this.cancelTargetSelection();
       return;
     }
 
+    this.cancelEnemyActionTimer();
     this.scene.start(SceneKeys.Field);
   }
 
@@ -1025,7 +1030,12 @@ export class BattleScene extends Phaser.Scene {
     const targets = this.pendingSkill
       ? this.getSelectableTargets(this.pendingSkill)
       : [];
-    const targetCount = targets.length + 1;
+    const targetCount = targets.length;
+
+    if (targetCount === 0) {
+      this.cancelTargetSelection();
+      return;
+    }
 
     this.selectedTargetIndex =
       (this.selectedTargetIndex + direction + targetCount) % targetCount;
@@ -1042,6 +1052,7 @@ export class BattleScene extends Phaser.Scene {
     const command = PLAYER_BATTLE_COMMANDS[this.selectedCommandIndex];
 
     if (command.id === "escape") {
+      this.cancelEnemyActionTimer();
       this.scene.start(SceneKeys.Field);
       return;
     }
@@ -1106,32 +1117,35 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (!this.pendingSkill) {
-      this.uiPhase = "skill_select";
-      this.hideTargetCursors();
-      this.redrawBattleText();
+      this.cancelTargetSelection();
       return;
     }
 
     const targets = this.getSelectableTargets(this.pendingSkill);
 
-    if (this.selectedTargetIndex === targets.length) {
-      this.uiPhase = this.pendingSkillSource === "skill" ? "skill_select" : "command";
-      this.pendingSkill = undefined;
-      this.pendingSkillSource = undefined;
-      this.selectedTargetIndex = 0;
-      this.hideTargetCursors();
-      this.redrawBattleText();
+    if (targets.length === 0) {
+      this.cancelTargetSelection();
       return;
     }
 
     const defender = targets[this.selectedTargetIndex];
 
     if (!defender) {
+      this.cancelTargetSelection();
       return;
     }
 
     this.hideTargetCursors();
     this.resolvePlayerSkill(this.pendingSkill, defender);
+  }
+
+  private cancelTargetSelection(): void {
+    this.uiPhase = this.pendingSkillSource === "skill" ? "skill_select" : "command";
+    this.pendingSkill = undefined;
+    this.pendingSkillSource = undefined;
+    this.selectedTargetIndex = 0;
+    this.hideTargetCursors();
+    this.redrawBattleText();
   }
 
   private beginTargetSelection(
@@ -1273,6 +1287,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private resolveEnemyTurn(): void {
+    this.cancelEnemyActionTimer();
+
     if (!this.battleState) {
       return;
     }
@@ -1294,6 +1310,7 @@ export class BattleScene extends Phaser.Scene {
         previousTurnIndex,
       );
       this.refreshBattleActorVisuals();
+      this.syncUiPhaseWithState();
       this.redrawBattleText();
       return;
     }
@@ -1355,6 +1372,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private enterActionFeedbackPhase(): void {
+    this.cancelEnemyActionTimer();
     this.uiPhase = "action_feedback";
     this.redrawBattleText();
     this.actionFeedbackTimer?.remove(false);
@@ -1373,6 +1391,51 @@ export class BattleScene extends Phaser.Scene {
         this.redrawBattleText();
       },
     );
+  }
+
+  private scheduleEnemyActionIfNeeded(): void {
+    if (!this.isEnemyTurnPending()) {
+      this.cancelEnemyActionTimer();
+      return;
+    }
+
+    if (this.enemyActionTimer) {
+      return;
+    }
+
+    this.enemyActionTimer = this.time.delayedCall(
+      ENEMY_ACTION_DELAY_MS,
+      () => {
+        this.enemyActionTimer = undefined;
+
+        if (this.isEnemyTurnPending()) {
+          this.resolveEnemyTurn();
+        }
+      },
+    );
+  }
+
+  private cancelEnemyActionTimer(): void {
+    this.enemyActionTimer?.remove(false);
+    this.enemyActionTimer = undefined;
+  }
+
+  private isEnemyTurnPending(): boolean {
+    if (!this.battleState) {
+      return false;
+    }
+
+    if (this.uiPhase === "battle_end" || this.uiPhase === "action_feedback") {
+      return false;
+    }
+
+    if (getBattleResult(this.battleState) !== "in_progress") {
+      return false;
+    }
+
+    const activeActor = getActiveActor(this.battleState);
+
+    return activeActor?.kind === "monster" || activeActor?.kind === "boss";
   }
 
   private showBattleFeedbacks(feedbacks: BattleActionFeedback[]): void {
@@ -1526,6 +1589,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.battleState) {
       this.uiPhase = "message";
       this.updateActorVisualStates();
+      this.cancelEnemyActionTimer();
       return;
     }
 
@@ -1535,11 +1599,13 @@ export class BattleScene extends Phaser.Scene {
       this.actionFeedbackCursorTargetIds = [];
       this.hideTargetCursors();
       this.updateActorVisualStates();
+      this.cancelEnemyActionTimer();
       return;
     }
 
     this.uiPhase = this.canAcceptPlayerInput() ? "command" : "message";
     this.updateActorVisualStates();
+    this.scheduleEnemyActionIfNeeded();
   }
 
   private confirmBattleEnd(): void {
@@ -1552,11 +1618,13 @@ export class BattleScene extends Phaser.Scene {
     if (battleResult === "victory") {
       this.prepareBattleResultPayload();
       this.savePartyRuntimeFromBattleState();
+      this.cancelEnemyActionTimer();
       this.scene.start(SceneKeys.Field, this.battleResultPayload);
       return;
     }
 
     if (battleResult === "defeat") {
+      this.cancelEnemyActionTimer();
       resetVerticalSliceRuntime();
       this.scene.start(SceneKeys.Title);
     }
@@ -1830,12 +1898,16 @@ export class BattleScene extends Phaser.Scene {
       return this.withDebugHint("UP/DOWN select ENTER confirm | ESC field");
     }
 
-    if (this.uiPhase === "skill_select" || this.uiPhase === "target_select") {
+    if (this.uiPhase === "skill_select") {
       return this.withDebugHint("UP/DOWN select ENTER confirm | ESC back");
     }
 
+    if (this.uiPhase === "target_select") {
+      return this.withDebugHint("UP/DOWN target ENTER confirm | C back");
+    }
+
     if (this.uiPhase === "message") {
-      return this.withDebugHint("SPACE enemy action | ESC field");
+      return this.withDebugHint("Enemy action...");
     }
 
     if (this.uiPhase === "action_feedback") {
@@ -1897,10 +1969,6 @@ export class BattleScene extends Phaser.Scene {
       );
     }
 
-    if (this.uiPhase === "target_select") {
-      return this.buildTargetMenuLines();
-    }
-
     return [];
   }
 
@@ -1927,22 +1995,6 @@ export class BattleScene extends Phaser.Scene {
     ];
   }
 
-  private buildTargetMenuLines(): string[] {
-    const skill = this.pendingSkill;
-    const targets = skill ? this.getSelectableTargets(skill) : [];
-    const title = skill ? `Targets for ${skill.name}` : "Targets";
-
-    return [
-      title,
-      ...targets.map((target, index) =>
-        index === this.selectedTargetIndex
-          ? `> ${target.name}`
-          : `  ${target.name}`,
-      ),
-      `${this.selectedTargetIndex === targets.length ? ">" : " "} Back`,
-    ];
-  }
-
   private bindBattleInputHandlers(): void {
     this.input.keyboard?.on("keydown-SPACE", () => {
       if (this.uiPhase === "battle_end") {
@@ -1966,6 +2018,9 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-ESC", () => {
       this.handleCancel();
     });
+    this.input.keyboard?.on("keydown-C", () => {
+      this.handleBack();
+    });
     this.input.keyboard?.on("keydown-D", () => {
       this.toggleDebugMessageOverlay();
     });
@@ -1977,6 +2032,7 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.removeAllListeners("keydown-DOWN");
     this.input.keyboard?.removeAllListeners("keydown-ENTER");
     this.input.keyboard?.removeAllListeners("keydown-ESC");
+    this.input.keyboard?.removeAllListeners("keydown-C");
     this.input.keyboard?.removeAllListeners("keydown-D");
   }
 }
