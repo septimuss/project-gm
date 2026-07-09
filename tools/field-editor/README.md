@@ -13,6 +13,9 @@ HTML, CSS, and JavaScript, so it does not require the Vite dev server.
 
 - Field panels: ID, grid position, type, reveal state, and optional encounter ID.
 - Field lines: ID, endpoint panel IDs, direction, and visual line tiles.
+- Manual line tile mode overwrites existing visual tiles for the selected line.
+- Selecting `remove line` in the manual line asset dropdown deletes the selected
+  line's tile at the clicked coordinate.
 - Full field JSON can be imported and exported for round-tripping editor data.
 
 ## Current Limitations

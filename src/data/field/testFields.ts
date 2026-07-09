@@ -133,14 +133,6 @@ lines: [
     direction: "E",
     visualTiles: [
       { gridX: 5, gridY: 3, lineAssetId: "field_line_n" },
-    ],
-  },
-  {
-    id: "L_BATTLE_02_TO_BATTLE_04",
-    fromPanelId: "P_BATTLE_02",
-    toPanelId: "P_BATTLE_04",
-    direction: "E",
-    visualTiles: [
       { gridX: 5, gridY: 2, lineAssetId: "field_line_n" },
     ],
   },

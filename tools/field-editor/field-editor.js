@@ -17,6 +17,8 @@ const LINE_ASSETS = [
   "field_line_w",
   "field_line_nw",
 ];
+const REMOVE_LINE_TILE_VALUE = "__remove_line_tile__";
+const MANUAL_LINE_ASSET_OPTIONS = [...LINE_ASSETS, REMOVE_LINE_TILE_VALUE];
 
 const DIRECTION_TO_ASSET = {
   N: "field_line_n",
@@ -145,7 +147,7 @@ function fillStaticSelects() {
   setOptions(elements.panelTypeInput, PANEL_TYPES);
   setOptions(elements.panelRevealInput, REVEAL_STATES);
   setOptions(elements.lineDirectionInput, DIRECTIONS);
-  setOptions(elements.manualLineAssetInput, LINE_ASSETS);
+  setOptions(elements.manualLineAssetInput, MANUAL_LINE_ASSET_OPTIONS, manualLineAssetLabel);
   elements.manualLineAssetInput.value = state.manualLineAssetId;
 }
 
@@ -307,6 +309,10 @@ function createLineTile(line, tile) {
   tileButton.title = `${line.id}: ${tile.lineAssetId}`;
   tileButton.addEventListener("click", (event) => {
     event.stopPropagation();
+    if (state.manualLineMode && selectedLine()) {
+      applyManualLineTileEdit(tile.gridX, tile.gridY);
+      return;
+    }
     selectLine(line.id);
   });
   return tileButton;
@@ -390,7 +396,7 @@ function selectLine(lineId) {
 
 function handleGridCellClick(gridX, gridY) {
   if (state.manualLineMode && selectedLine()) {
-    toggleSelectedLineTile(gridX, gridY);
+    applyManualLineTileEdit(gridX, gridY);
     return;
   }
 
@@ -587,18 +593,26 @@ function autoVisualTiles() {
   renderAll();
 }
 
-function toggleSelectedLineTile(gridX, gridY) {
+function applyManualLineTileEdit(gridX, gridY) {
   const line = selectedLine();
   if (!line) {
     return;
   }
   const existing = line.visualTiles.find((tile) => tile.gridX === gridX && tile.gridY === gridY);
-  if (!existing) {
-    line.visualTiles.push({ gridX, gridY, lineAssetId: state.manualLineAssetId });
-  } else if (existing.lineAssetId === state.manualLineAssetId) {
-    line.visualTiles = line.visualTiles.filter((tile) => tile !== existing);
-  } else {
+
+  if (state.manualLineAssetId === REMOVE_LINE_TILE_VALUE) {
+    if (existing) {
+      line.visualTiles = line.visualTiles.filter((tile) => tile !== existing);
+    }
+    state.validationNotes = [];
+    renderAll();
+    return;
+  }
+
+  if (existing) {
     existing.lineAssetId = state.manualLineAssetId;
+  } else {
+    line.visualTiles.push({ gridX, gridY, lineAssetId: state.manualLineAssetId });
   }
   state.validationNotes = [];
   renderAll();
@@ -894,19 +908,23 @@ async function copyExport(text) {
   }
 }
 
-function setOptions(select, values) {
+function setOptions(select, values, getLabel = (value) => value) {
   const currentValue = select.value;
   select.replaceChildren(
     ...values.map((value) => {
       const option = document.createElement("option");
       option.value = value;
-      option.textContent = value;
+      option.textContent = getLabel(value);
       return option;
     }),
   );
   if (values.includes(currentValue)) {
     select.value = currentValue;
   }
+}
+
+function manualLineAssetLabel(value) {
+  return value === REMOVE_LINE_TILE_VALUE ? "remove line" : value;
 }
 
 function setDisabled(container, isDisabled) {
