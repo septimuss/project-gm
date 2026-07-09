@@ -65,7 +65,7 @@ const DEFAULT_FIELD = {
     },
     {
       id: "P_BATTLE_03",
-      gridX: 5,
+      gridX: 4,
       gridY: 5,
       type: "battle",
       initialRevealState: "hidden",
@@ -78,6 +78,14 @@ const DEFAULT_FIELD = {
       type: "boss",
       initialRevealState: "hidden",
       encounterId: "ENC_BOSS_001",
+    },
+    {
+      id: "P_BATTLE_04",
+      gridX: 5,
+      gridY: 4,
+      type: "battle",
+      initialRevealState: "hidden",
+      encounterId: "ENC_002",
     },
   ],
   lines: [
@@ -93,25 +101,48 @@ const DEFAULT_FIELD = {
       fromPanelId: "P_BATTLE_01",
       toPanelId: "P_BATTLE_02",
       direction: "NE",
-      visualTiles: [{ gridX: 4, gridY: 2, lineAssetId: "field_line_ne" }],
+      visualTiles: [
+        { gridX: 3, gridY: 2, lineAssetId: "field_line_n" },
+        { gridX: 3, gridY: 1, lineAssetId: "field_line_ne" },
+        { gridX: 4, gridY: 1, lineAssetId: "field_line_e" },
+      ],
     },
     {
-      id: "L_BATTLE_01_TO_BATTLE_03",
+      id: "L_BATTLE_01_TO_BATTLLE_03",
       fromPanelId: "P_BATTLE_01",
       toPanelId: "P_BATTLE_03",
-      direction: "SE",
-      visualTiles: [{ gridX: 4, gridY: 4, lineAssetId: "field_line_se" }],
+      direction: "E",
+      visualTiles: [
+        { gridX: 3, gridY: 4, lineAssetId: "field_line_s" },
+        { gridX: 3, gridY: 5, lineAssetId: "field_line_se" },
+      ],
     },
     {
-      id: "L_BATTLE_01_TO_BOSS_01",
-      fromPanelId: "P_BATTLE_01",
+      id: "L_BATTLE_04_TO_BATTLE_02",
+      fromPanelId: "P_BATTLE_04",
+      toPanelId: "P_BATTLE_02",
+      direction: "E",
+      visualTiles: [
+        { gridX: 5, gridY: 3, lineAssetId: "field_line_n" },
+        { gridX: 5, gridY: 2, lineAssetId: "field_line_n" },
+      ],
+    },
+    {
+      id: "L_BATTLE_03_TO_BATTLE_04",
+      fromPanelId: "P_BATTLE_03",
+      toPanelId: "P_BATTLE_04",
+      direction: "E",
+      visualTiles: [{ gridX: 5, gridY: 5, lineAssetId: "field_line_sw" }],
+    },
+    {
+      id: "L_BATTLE_04_TO_BOSS_01",
+      fromPanelId: "P_BATTLE_04",
       toPanelId: "P_BOSS_01",
       direction: "E",
       visualTiles: [
-        { gridX: 4, gridY: 3, lineAssetId: "field_line_e" },
-        { gridX: 5, gridY: 3, lineAssetId: "field_line_e" },
-        { gridX: 6, gridY: 3, lineAssetId: "field_line_e" },
-        { gridX: 7, gridY: 3, lineAssetId: "field_line_e" },
+        { gridX: 6, gridY: 4, lineAssetId: "field_line_e" },
+        { gridX: 7, gridY: 4, lineAssetId: "field_line_sw" },
+        { gridX: 7, gridY: 3, lineAssetId: "field_line_ne" },
       ],
     },
   ],
@@ -199,6 +230,7 @@ function bindEvents() {
   elements.copyPanelsButton.addEventListener("click", () => copyExport(formatPanelsTypeScript()));
   elements.copyLinesButton.addEventListener("click", () => copyExport(formatLinesTypeScript()));
   elements.copyBothButton.addEventListener("click", () => copyExport(`${formatPanelsTypeScript()},\n${formatLinesTypeScript()}`));
+  elements.copyLayoutJsonButton.addEventListener("click", () => copyExport(JSON.stringify(sanitizedLayoutForExport(), null, 2)));
   elements.copyJsonButton.addEventListener("click", () => copyExport(JSON.stringify(sanitizedFieldForExport(), null, 2)));
 
   elements.loadJsonButton.addEventListener("click", loadJsonFromTextarea);
@@ -763,7 +795,7 @@ function applyImportedJson(rawJson) {
   try {
     const parsed = JSON.parse(rawJson);
     if (!isImportableField(parsed)) {
-      setStatus(elements.importStatus, "JSON must contain field metadata plus panels and lines arrays.", "error");
+      setStatus(elements.importStatus, "JSON must contain panels and lines arrays.", "error");
       return;
     }
     state.field = normalizeImportedField(parsed);
@@ -782,14 +814,15 @@ function isImportableField(value) {
 }
 
 function normalizeImportedField(value) {
+  const currentField = state.field;
   return {
-    id: String(value.id || "FIELD_001"),
-    name: String(value.name || "Imported Field"),
-    width: Number(value.width) || FIELD_WIDTH,
-    height: Number(value.height) || FIELD_HEIGHT,
-    tileSize: Number(value.tileSize) || FIELD_TILE_SIZE,
-    startPanelId: String(value.startPanelId || ""),
-    tileLayers: Array.isArray(value.tileLayers) ? value.tileLayers : [],
+    id: String(value.fieldId || value.id || currentField.id),
+    name: String(value.name || currentField.name),
+    width: Number(value.width) || currentField.width,
+    height: Number(value.height) || currentField.height,
+    tileSize: Number(value.tileSize) || currentField.tileSize,
+    startPanelId: String(value.startPanelId || currentField.startPanelId),
+    tileLayers: Array.isArray(value.tileLayers) ? value.tileLayers : currentField.tileLayers,
     panels: value.panels.map((panel) => ({
       id: String(panel.id || ""),
       gridX: Number(panel.gridX),
@@ -811,6 +844,14 @@ function normalizeImportedField(value) {
           }))
         : [],
     })),
+  };
+}
+
+function sanitizedLayoutForExport() {
+  return {
+    fieldId: state.field.id,
+    panels: sanitizePanels(state.field.panels),
+    lines: sanitizeLines(state.field.lines),
   };
 }
 

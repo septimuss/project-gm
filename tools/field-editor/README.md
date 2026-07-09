@@ -16,6 +16,7 @@ HTML, CSS, and JavaScript, so it does not require the Vite dev server.
 - Manual line tile mode overwrites existing visual tiles for the selected line.
 - Selecting `remove line` in the manual line asset dropdown deletes the selected
   line's tile at the clicked coordinate.
+- Layout JSON can be imported and exported for the runtime field layout source.
 - Full field JSON can be imported and exported for round-tripping editor data.
 
 ## Current Limitations
@@ -24,6 +25,7 @@ HTML, CSS, and JavaScript, so it does not require the Vite dev server.
 - The default sample keeps `tileLayers` empty because this tool focuses on
   `panels` and `lines`.
 - The tool does not modify TypeScript source files automatically.
+- Final data must be pasted or saved manually.
 - Clipboard access can be limited by some browsers when opened from `file://`.
   If copying is blocked, the export textarea is selected so the text can be
   copied manually.
@@ -31,12 +33,14 @@ HTML, CSS, and JavaScript, so it does not require the Vite dev server.
 ## Copying Back to Source
 
 1. Edit the grid, panels, and lines in the browser.
-2. Use `Copy Panels TypeScript`, `Copy Lines TypeScript`, or
-   `Copy Panels And Lines TypeScript`.
-3. Paste the exported object members into `src/data/field/testFields.ts`,
-   replacing the existing `panels` and/or `lines` members for `testField001`.
-4. Keep the surrounding field metadata and tile layer code in
-   `src/data/field/testFields.ts` unless you intentionally need to change it.
+2. Click `Copy Layout JSON`.
+3. Paste the result into `src/data/field/fields/FIELD_001.layout.json`.
+4. Run `npm run build`.
+5. Run the game and verify field movement.
+
+`FIELD_001.layout.json` is now the source for panels and lines. The
+`src/data/field/testFields.ts` file still owns generated ground tiles and the
+final `FieldDefinition` assembly.
 
 Exports omit empty `encounterId` values and do not include runtime-only state
 such as `cleared` or `revealState`.
