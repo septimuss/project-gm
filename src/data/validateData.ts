@@ -2,7 +2,7 @@ import {
   chapter1Encounters,
   chapter1BattleEffects,
   chapter1Monsters,
-  chapter1Player,
+  chapter1Players,
   chapter1Skills,
 } from "./chapter1";
 import { fieldLineAssets, fieldTileAssets, testFields } from "./field";
@@ -26,7 +26,7 @@ export function validateChapter1Data(): string[] {
   );
   const monsterIds = collectUniqueMonsterIds(chapter1Monsters, errors);
 
-  validatePlayerSkillReferences(chapter1Player, skillIds, errors);
+  validatePlayerSkillReferences(chapter1Players, skillIds, errors);
   validateSkillBattleEffectReferences(chapter1Skills, battleEffectIds, errors);
   validateMonsterSkillReferences(chapter1Monsters, skillIds, errors);
   validateMonsterAiPatterns(chapter1Monsters, skillIds, errors);
@@ -299,13 +299,15 @@ function isWithinFieldGrid(
 }
 
 function validatePlayerSkillReferences(
-  player: PlayerData,
+  players: PlayerData[],
   skillIds: Set<SkillId>,
   errors: string[],
 ): void {
-  for (const skillId of player.skillIds) {
-    if (!skillIds.has(skillId)) {
-      errors.push(`${player.id} references missing skill id: ${skillId}`);
+  for (const player of players) {
+    for (const skillId of player.skillIds) {
+      if (!skillIds.has(skillId)) {
+        errors.push(`${player.id} references missing skill id: ${skillId}`);
+      }
     }
   }
 }
