@@ -36,6 +36,7 @@ export const chapter1Skills: SkillData[] = [
     target: "enemy_one",
     power: 80,
     effectKey: "poison",
+    appliedEffectId: "poison",
   },
   {
     id: "S_04",

@@ -1,11 +1,16 @@
 import {
   chapter1Encounters,
+  chapter1BattleEffects,
   chapter1Monsters,
   chapter1Player,
   chapter1Skills,
 } from "./chapter1";
 import { fieldLineAssets, fieldTileAssets, testFields } from "./field";
 import type { EncounterData } from "./types/EncounterData";
+import type {
+  BattleEffectData,
+  BattleEffectId,
+} from "./types/BattleEffectData";
 import type { FieldDefinition } from "./types/FieldData";
 import type { MonsterData } from "./types/MonsterData";
 import type { PlayerData } from "./types/PlayerData";
@@ -15,15 +20,93 @@ import type { SkillId } from "./types/ids";
 export function validateChapter1Data(): string[] {
   const errors: string[] = [];
   const skillIds = collectUniqueSkillIds(chapter1Skills, errors);
+  const battleEffectIds = collectUniqueBattleEffectIds(
+    chapter1BattleEffects,
+    errors,
+  );
   const monsterIds = collectUniqueMonsterIds(chapter1Monsters, errors);
 
   validatePlayerSkillReferences(chapter1Player, skillIds, errors);
+  validateSkillBattleEffectReferences(chapter1Skills, battleEffectIds, errors);
   validateMonsterSkillReferences(chapter1Monsters, skillIds, errors);
   validateMonsterAiPatterns(chapter1Monsters, skillIds, errors);
   validateEncounters(chapter1Encounters, monsterIds, errors);
   validateFields(testFields, errors);
 
   return errors;
+}
+
+function collectUniqueBattleEffectIds(
+  effects: BattleEffectData[],
+  errors: string[],
+): Set<BattleEffectId> {
+  const effectIds = new Set<BattleEffectId>();
+
+  for (const effect of effects) {
+    if (effectIds.has(effect.id)) {
+      errors.push(`Duplicate battle effect id: ${effect.id}`);
+      continue;
+    }
+
+    effectIds.add(effect.id);
+
+    if (
+      !Number.isInteger(effect.defaultDurationTurns) ||
+      effect.defaultDurationTurns <= 0
+    ) {
+      errors.push(
+        `${effect.id} has invalid duration: ${effect.defaultDurationTurns}`,
+      );
+    }
+
+    if (effect.stackPolicy !== "refresh") {
+      errors.push(`${effect.id} has unsupported stack policy: ${effect.stackPolicy}`);
+    }
+
+    validatePercent(effect, "atkPercent", effect.statModifiers?.atkPercent, errors);
+    validatePercent(effect, "defPercent", effect.statModifiers?.defPercent, errors);
+    validatePercent(
+      effect,
+      "startOfTurn.percent",
+      effect.startOfTurn?.percent,
+      errors,
+      true,
+    );
+  }
+
+  return effectIds;
+}
+
+function validatePercent(
+  effect: BattleEffectData,
+  field: string,
+  value: number | undefined,
+  errors: string[],
+  mustBePositive = false,
+): void {
+  if (
+    value !== undefined &&
+    (!Number.isFinite(value) ||
+      value < -1 ||
+      value > 1 ||
+      (mustBePositive && value <= 0))
+  ) {
+    errors.push(`${effect.id} has invalid ${field}: ${value}`);
+  }
+}
+
+function validateSkillBattleEffectReferences(
+  skills: SkillData[],
+  effectIds: Set<BattleEffectId>,
+  errors: string[],
+): void {
+  for (const skill of skills) {
+    if (skill.appliedEffectId && !effectIds.has(skill.appliedEffectId)) {
+      errors.push(
+        `${skill.id} references missing battle effect id: ${skill.appliedEffectId}`,
+      );
+    }
+  }
 }
 
 function collectUniqueSkillIds(

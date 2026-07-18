@@ -1,11 +1,16 @@
 import {
   chapter1Encounters,
+  chapter1BattleEffects,
   chapter1Monsters,
   chapter1Players,
   chapter1Skills,
 } from "./chapter1";
 import { testFields } from "./field";
 import type { EncounterData } from "./types/EncounterData";
+import type {
+  BattleEffectData,
+  BattleEffectId,
+} from "./types/BattleEffectData";
 import type { FieldDefinition, FieldId } from "./types/FieldData";
 import type { MonsterData, MonsterDataId } from "./types/MonsterData";
 import type { PlayerData } from "./types/PlayerData";
@@ -15,6 +20,26 @@ import type { PlayerId, SkillId } from "./types/ids";
 const skillDataById = new Map<SkillId, SkillData>(
   chapter1Skills.map((skill) => [skill.id, skill]),
 );
+
+const battleEffectDataById = new Map<BattleEffectId, BattleEffectData>(
+  chapter1BattleEffects.map((effect) => [effect.id, effect]),
+);
+
+export function getBattleEffectData(
+  id: BattleEffectId,
+): BattleEffectData | undefined {
+  return battleEffectDataById.get(id);
+}
+
+export function requireBattleEffectData(id: BattleEffectId): BattleEffectData {
+  const effect = getBattleEffectData(id);
+
+  if (!effect) {
+    throw new Error(`Missing battle effect data for id: ${id}`);
+  }
+
+  return effect;
+}
 
 const monsterDataById = new Map<MonsterDataId, MonsterData>(
   chapter1Monsters.map((monster) => [monster.id, monster]),

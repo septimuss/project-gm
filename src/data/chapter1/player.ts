@@ -16,7 +16,7 @@ export const chapter1Players: PlayerData[] = [
       def: 5,
       cri: 5,
     },
-    skillIds: ["S_00", "S_01", "S_02", "S_04", "S_05"],
+    skillIds: ["S_00", "S_01", "S_03", "S_04", "S_05"],
     battleSpriteKey: "battle_actor_player_01",
   },
   {

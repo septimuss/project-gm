@@ -33,6 +33,7 @@ export function createMonsterBattleActor(
     currentHp: monsterData.stats.maxHp,
     currentSp: monsterData.stats.maxSp,
     isGuarding: false,
+    activeEffects: [],
     skillIds: [...monsterData.skillIds],
     battleSpriteKey: monsterData.battleSpriteKey,
   };
@@ -48,6 +49,7 @@ export function createPlayerBattleActor(input: CreateBattleActorInput): BattleAc
     currentHp: clamp(input.currentHp ?? input.stats.maxHp, 0, input.stats.maxHp),
     currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
+    activeEffects: [],
     skillIds: [...input.skillIds],
     battleSpriteKey: input.battleSpriteKey,
   };
@@ -63,6 +65,7 @@ export function createSummonBattleActor(input: CreateBattleActorInput): BattleAc
     currentHp: clamp(input.currentHp ?? input.stats.maxHp, 0, input.stats.maxHp),
     currentSp: clamp(input.currentSp ?? input.stats.maxSp, 0, input.stats.maxSp),
     isGuarding: false,
+    activeEffects: [],
     skillIds: [...input.skillIds],
     battleSpriteKey: input.battleSpriteKey,
   };

@@ -1,4 +1,5 @@
 import type { SkillId } from "./ids";
+import type { BattleEffectId } from "./BattleEffectData";
 
 export type SkillTarget =
   | "enemy_one"
@@ -17,4 +18,5 @@ export interface SkillData {
   effectKind: SkillEffectKind;
   power: number | null;
   effectKey?: string;
+  appliedEffectId?: BattleEffectId;
 }

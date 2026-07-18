@@ -1,4 +1,5 @@
 import type { BattleActor } from "./BattleActor";
+import { deriveEffectiveBattleStats } from "./BattleEffects";
 
 export interface CalculatePhysicalDamageInput {
   attacker: BattleActor;
@@ -16,7 +17,9 @@ export function calculateHitChance(
   attacker: BattleActor,
   defender: BattleActor,
 ): number {
-  const hitChance = 90 - (defender.stats.dex - attacker.stats.dex);
+  const attackerStats = deriveEffectiveBattleStats(attacker);
+  const defenderStats = deriveEffectiveBattleStats(defender);
+  const hitChance = 90 - (defenderStats.dex - attackerStats.dex);
 
   return Math.min(100, Math.max(5, hitChance));
 }
@@ -26,7 +29,7 @@ export function isHit(hitChance: number, roll: number): boolean {
 }
 
 export function calculateCriticalChance(attacker: BattleActor): number {
-  return clampPercent(attacker.stats.cri);
+  return clampPercent(deriveEffectiveBattleStats(attacker).cri);
 }
 
 export function isCritical(criticalChance: number, roll: number): boolean {
@@ -36,14 +39,16 @@ export function isCritical(criticalChance: number, roll: number): boolean {
 export function calculatePhysicalDamage(
   input: CalculatePhysicalDamageInput,
 ): number {
-  const minDamage = Math.floor(input.attacker.stats.atk * 0.85);
-  const maxDamage = input.attacker.stats.atk;
+  const attackerStats = deriveEffectiveBattleStats(input.attacker);
+  const defenderStats = deriveEffectiveBattleStats(input.defender);
+  const minDamage = Math.floor(attackerStats.atk * 0.85);
+  const maxDamage = attackerStats.atk;
   const damageRange = maxDamage - minDamage;
   const rolledDamage = Math.floor(
     minDamage + (damageRange * clampPercent(input.damageRoll)) / 100,
   );
   const poweredDamage = Math.floor((rolledDamage * input.skillPower) / 100);
-  let damage = poweredDamage - Math.floor(input.defender.stats.def / 2);
+  let damage = poweredDamage - Math.floor(defenderStats.def / 2);
 
   if (input.isCritical) {
     damage = Math.floor(damage * 1.5);

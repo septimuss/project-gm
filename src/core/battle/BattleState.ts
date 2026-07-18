@@ -1,6 +1,13 @@
 import type { BattleActor } from "./BattleActor";
 import type { BattleActionResult } from "./BattleResolver";
 import { calculateTurnOrder } from "./BattleFormula";
+import type { BattleActionFeedback } from "./BattleResolver";
+import {
+  clearBattleActorEffects,
+  completeBattleActorEffectTurn,
+  resolveStartOfTurnBattleEffects,
+} from "./BattleEffects";
+import { requireBattleEffectData } from "../../data/DataRegistry";
 
 export type BattleResult = "in_progress" | "victory" | "defeat";
 
@@ -9,6 +16,11 @@ export interface BattleState {
   turnOrderActorIds: string[];
   turnIndex: number;
   messages: string[];
+}
+
+export interface CompleteBattleTurnResult {
+  state: BattleState;
+  feedbacks: BattleActionFeedback[];
 }
 
 export function createBattleState(actors: BattleActor[]): BattleState {
@@ -150,6 +162,72 @@ export function advanceTurn(state: BattleState): BattleState {
   return cloneBattleState(state);
 }
 
+export function completeBattleTurn(
+  state: BattleState,
+): CompleteBattleTurnResult {
+  if (getBattleResult(state) !== "in_progress") {
+    return { state: clearAllBattleEffects(state), feedbacks: [] };
+  }
+
+  const completedActor = getActiveActor(state);
+  let nextState = cloneBattleState(state);
+
+  if (completedActor && !isActorDefeated(completedActor)) {
+    const turnEnd = completeBattleActorEffectTurn(completedActor);
+    const expirationMessages = turnEnd.expiredEffectIds.map((effectId) =>
+      `${requireBattleEffectData(effectId).name} expired from ${completedActor.name}.`,
+    );
+    nextState = updateBattleActor(nextState, turnEnd.actor, expirationMessages);
+  }
+
+  nextState = advanceTurn(nextState);
+  const feedbacks: BattleActionFeedback[] = [];
+  const maximumTransitions = Math.max(1, nextState.turnOrderActorIds.length);
+
+  for (
+    let transitionCount = 0;
+    transitionCount < maximumTransitions;
+    transitionCount += 1
+  ) {
+    if (getBattleResult(nextState) !== "in_progress") {
+      return { state: clearAllBattleEffects(nextState), feedbacks };
+    }
+
+    const activeActor = getActiveActor(nextState);
+
+    if (!activeActor) {
+      return { state: clearAllBattleEffects(nextState), feedbacks };
+    }
+
+    const startOfTurn = resolveStartOfTurnBattleEffects(activeActor);
+    nextState = updateBattleActor(
+      nextState,
+      startOfTurn.actor,
+      startOfTurn.messages,
+    );
+    feedbacks.push(...startOfTurn.feedbacks);
+
+    if (getBattleResult(nextState) !== "in_progress") {
+      return { state: clearAllBattleEffects(nextState), feedbacks };
+    }
+
+    if (!isActorDefeated(startOfTurn.actor)) {
+      return { state: nextState, feedbacks };
+    }
+
+    nextState = advanceTurn(nextState);
+  }
+
+  return { state: clearAllBattleEffects(nextState), feedbacks };
+}
+
+export function clearAllBattleEffects(state: BattleState): BattleState {
+  return {
+    ...cloneBattleState(state),
+    actors: state.actors.map(clearBattleActorEffects),
+  };
+}
+
 function cloneBattleState(state: BattleState): BattleState {
   return {
     ...state,
@@ -164,6 +242,7 @@ function cloneBattleActor(actor: BattleActor): BattleActor {
     ...actor,
     stats: { ...actor.stats },
     skillIds: [...actor.skillIds],
+    activeEffects: actor.activeEffects.map((effect) => ({ ...effect })),
   };
 }
 

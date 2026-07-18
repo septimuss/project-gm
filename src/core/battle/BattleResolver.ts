@@ -1,5 +1,7 @@
 import type { SkillData } from "../../data/types/SkillData";
 import type { BattleActor } from "./BattleActor";
+import { applyBattleEffect } from "./BattleEffects";
+import { requireBattleEffectData } from "../../data/DataRegistry";
 import {
   calculateCriticalChance,
   calculateHitChance,
@@ -55,6 +57,7 @@ function cloneBattleActor(actor: BattleActor): BattleActor {
     ...actor,
     stats: { ...actor.stats },
     skillIds: [...actor.skillIds],
+    activeEffects: actor.activeEffects.map((effect) => ({ ...effect })),
   };
 }
 
@@ -109,55 +112,87 @@ export function resolveBattleAction(
     };
   }
 
-  if (input.skill.effectKind !== "damage") {
+  if (
+    input.skill.effectKind === "buff" ||
+    input.skill.effectKind === "debuff"
+  ) {
+    const effectId = input.skill.appliedEffectId;
+
+    if (!effectId) {
+      return createNoEffectResult(
+        attacker,
+        attackerAfter,
+        defenderBefore,
+        input.skill,
+      );
+    }
+
+    const definition = requireBattleEffectData(effectId);
+    const hostile = input.skill.effectKind === "debuff";
+    const hitChance = hostile
+      ? calculateHitChance(input.attacker, input.defender)
+      : 100;
+
+    if (hostile && !isHit(hitChance, input.hitRoll)) {
+      return createMissResult(
+        attacker,
+        attackerAfter,
+        defenderBefore,
+        input.skill,
+        hitChance,
+        0,
+      );
+    }
+
+    const defenderAfter = applyBattleEffect(
+      defenderBefore,
+      definition,
+      attacker.id,
+    );
+
     return {
       outcome: "hit",
       attacker,
       attackerAfter,
       defenderBefore,
-      defenderAfter: cloneBattleActor(defenderBefore),
+      defenderAfter,
       skill: input.skill,
-      hitChance: 100,
+      hitChance,
       criticalChance: 0,
       isCritical: false,
       damage: 0,
       messages: [
-        `${attacker.name} used ${input.skill.name}, but nothing happened.`,
+        `${attacker.name} used ${input.skill.name}.`,
+        `${defenderBefore.name} gained ${definition.name}.`,
       ],
-      feedbacks: [
-        {
-          kind: "no_effect",
-          targetActorId: defenderBefore.id,
-        },
-      ],
+      feedbacks: [],
     };
+  }
+
+  if (
+    input.skill.effectKind !== "damage" &&
+    input.skill.effectKind !== "special"
+  ) {
+    return createNoEffectResult(
+      attacker,
+      attackerAfter,
+      defenderBefore,
+      input.skill,
+    );
   }
 
   const hitChance = calculateHitChance(input.attacker, input.defender);
   const criticalChance = calculateCriticalChance(input.attacker);
 
   if (!isHit(hitChance, input.hitRoll)) {
-    return {
-      outcome: "miss",
+    return createMissResult(
       attacker,
       attackerAfter,
       defenderBefore,
-      defenderAfter: cloneBattleActor(defenderBefore),
-      skill: input.skill,
+      input.skill,
       hitChance,
       criticalChance,
-      isCritical: false,
-      damage: 0,
-      messages: [
-        `${input.attacker.name} used ${input.skill.name}, but ${input.defender.name} evaded it.`,
-      ],
-      feedbacks: [
-        {
-          kind: "miss",
-          targetActorId: defenderBefore.id,
-        },
-      ],
-    };
+    );
   }
 
   const critical = isCritical(criticalChance, input.criticalRoll);
@@ -171,7 +206,7 @@ export function resolveBattleAction(
   const damage = defenderBefore.isGuarding
     ? Math.max(1, Math.floor(baseDamage * 0.5))
     : baseDamage;
-  const defenderAfter = {
+  let defenderAfter = {
     ...defenderBefore,
     currentHp: Math.max(0, defenderBefore.currentHp - damage),
     isGuarding: false,
@@ -206,6 +241,16 @@ export function resolveBattleAction(
     });
   }
 
+  if (input.skill.appliedEffectId && defenderAfter.currentHp > 0) {
+    const definition = requireBattleEffectData(input.skill.appliedEffectId);
+    defenderAfter = applyBattleEffect(
+      defenderAfter,
+      definition,
+      attacker.id,
+    );
+    messages.push(`${defenderBefore.name} gained ${definition.name}.`);
+  }
+
   return {
     outcome: "hit",
     attacker,
@@ -219,5 +264,53 @@ export function resolveBattleAction(
     damage,
     messages,
     feedbacks,
+  };
+}
+
+function createNoEffectResult(
+  attacker: BattleActor,
+  attackerAfter: BattleActor,
+  defenderBefore: BattleActor,
+  skill: SkillData,
+): BattleActionResult {
+  return {
+    outcome: "hit",
+    attacker,
+    attackerAfter,
+    defenderBefore,
+    defenderAfter: cloneBattleActor(defenderBefore),
+    skill,
+    hitChance: 100,
+    criticalChance: 0,
+    isCritical: false,
+    damage: 0,
+    messages: [`${attacker.name} used ${skill.name}, but nothing happened.`],
+    feedbacks: [{ kind: "no_effect", targetActorId: defenderBefore.id }],
+  };
+}
+
+function createMissResult(
+  attacker: BattleActor,
+  attackerAfter: BattleActor,
+  defenderBefore: BattleActor,
+  skill: SkillData,
+  hitChance: number,
+  criticalChance: number,
+): BattleActionResult {
+  return {
+    outcome: "miss",
+    attacker,
+    attackerAfter,
+    defenderBefore,
+    defenderAfter: cloneBattleActor(defenderBefore),
+    skill,
+    hitChance,
+    criticalChance,
+    isCritical: false,
+    damage: 0,
+    messages: [
+      `${attacker.name} used ${skill.name}, but ${defenderBefore.name} evaded it.`,
+    ],
+    feedbacks: [{ kind: "miss", targetActorId: defenderBefore.id }],
   };
 }

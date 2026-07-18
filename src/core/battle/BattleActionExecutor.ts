@@ -6,8 +6,8 @@ import {
   type BattleActionFeedback,
 } from "./BattleResolver";
 import {
-  advanceTurn,
   applyBattleActionResult,
+  completeBattleTurn,
   getActiveActor,
   getActorById,
   isActorDefeated,
@@ -45,6 +45,7 @@ export interface ExecuteBattleGuardActionResult {
   state: BattleState;
   executed: boolean;
   reason?: "missing_actor";
+  feedbacks?: BattleActionFeedback[];
 }
 
 export function canActorUseSkill(
@@ -85,10 +86,14 @@ export function executeBattleSkillAction(
     damageRoll: rolls.damageRoll,
   });
 
+  const transition = completeBattleTurn(
+    applyBattleActionResult(input.state, result),
+  );
+
   return {
-    state: advanceTurn(applyBattleActionResult(input.state, result)),
+    state: transition.state,
     executed: true,
-    feedbacks: result.feedbacks,
+    feedbacks: [...result.feedbacks, ...transition.feedbacks],
   };
 }
 
@@ -161,10 +166,12 @@ export function executeBattleMultiTargetSkillAction(
     };
   }
 
+  const transition = completeBattleTurn(nextState);
+
   return {
-    state: advanceTurn(nextState),
+    state: transition.state,
     executed: true,
-    feedbacks,
+    feedbacks: [...feedbacks, ...transition.feedbacks],
   };
 }
 
@@ -186,10 +193,13 @@ export function executeBattleGuardAction(
     isGuarding: true,
   };
 
+  const transition = completeBattleTurn(
+    updateBattleActor(state, guardedActor, [`${actor.name} is guarding.`]),
+  );
+
   return {
-    state: advanceTurn(
-      updateBattleActor(state, guardedActor, [`${actor.name} is guarding.`]),
-    ),
+    state: transition.state,
     executed: true,
+    feedbacks: transition.feedbacks,
   };
 }

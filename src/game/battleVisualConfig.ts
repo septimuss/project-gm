@@ -10,6 +10,14 @@ export const HP_BAR_WIDTH = 48;
 export const HP_BAR_HEIGHT = 5;
 export const HP_TEXT_OFFSET_Y_FROM_BAR = -10;
 
+export const EFFECT_ICON_SIZE = 8;
+export const EFFECT_ICON_GAP = 2;
+export const EFFECT_ICON_OFFSET_Y_FROM_HP_BAR = 10;
+export const EFFECT_ICON_BUFF_COLOR = 0x3c8dff;
+export const EFFECT_ICON_DEBUFF_COLOR = 0xf08a35;
+export const EFFECT_ICON_STATUS_COLOR = 0x9a5de8;
+export const EFFECT_ICON_OVERFLOW_COLOR = 0x7b8491;
+
 export const TARGET_CURSOR_WIDTH = 18;
 export const TARGET_CURSOR_HEIGHT = 16;
 

@@ -14,7 +14,8 @@ import {
 import { PLAYER_BATTLE_COMMANDS } from "../core/battle/BattleCommand";
 import { chooseEnemyBattleAction } from "../core/battle/BattleEnemyAi";
 import {
-  advanceTurn,
+  clearAllBattleEffects,
+  completeBattleTurn,
   createBattleState,
   getActiveActor,
   getBattleResult,
@@ -24,6 +25,7 @@ import {
 import { getSelectableTargetsForSkill } from "../core/battle/BattleTargeting";
 import {
   requireEncounterData,
+  requireBattleEffectData,
   requireMonsterData,
   requirePlayerData,
   requireSkillData,
@@ -32,6 +34,7 @@ import { chapter1PartyPlayerIds } from "../data/chapter1";
 import type { EncounterData } from "../data/types/EncounterData";
 import type { FieldId } from "../data/types/FieldData";
 import type { SkillData } from "../data/types/SkillData";
+import type { BattleEffectData } from "../data/types/BattleEffectData";
 import type { PlayerId } from "../data/types/ids";
 import { validateChapter1Data } from "../data/validateData";
 import {
@@ -52,6 +55,13 @@ import {
   COMMAND_PANEL_ROW_HEIGHT,
   COMMAND_PANEL_WIDTH,
   DAMAGE_TEXT_COLOR,
+  EFFECT_ICON_BUFF_COLOR,
+  EFFECT_ICON_DEBUFF_COLOR,
+  EFFECT_ICON_GAP,
+  EFFECT_ICON_OFFSET_Y_FROM_HP_BAR,
+  EFFECT_ICON_OVERFLOW_COLOR,
+  EFFECT_ICON_SIZE,
+  EFFECT_ICON_STATUS_COLOR,
   FLOATING_FEEDBACK_DURATION_MS,
   FLOATING_FEEDBACK_OUTLINE_COLOR,
   FLOATING_FEEDBACK_OUTLINE_THICKNESS,
@@ -147,6 +157,10 @@ export class BattleScene extends Phaser.Scene {
     string,
     Phaser.GameObjects.Rectangle
   >();
+  private actorEffectIconContainersById = new Map<
+    string,
+    Phaser.GameObjects.Container
+  >();
   private targetCursors: BattleTargetCursor[] = [];
   private turnLabelPlate?: Phaser.GameObjects.Image;
   private turnLabelText?: BattlePixelText;
@@ -183,7 +197,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   create(data: BattleSceneData = {}): void {
+    this.clearCurrentBattleEffects();
+    this.battleState = undefined;
     this.clearBattleInputHandlers();
+    this.events.once(
+      Phaser.Scenes.Events.SHUTDOWN,
+      this.handleBattleSceneShutdown,
+      this,
+    );
     this.setupBattleCameraLayers();
     this.bindBattleInputHandlers();
     this.uiPhase = "command";
@@ -309,6 +330,7 @@ export class BattleScene extends Phaser.Scene {
     this.actorHpBarBackgroundById.clear();
     this.actorHpBarFillById.clear();
     this.actorHpBarBorderById.clear();
+    this.actorEffectIconContainersById.clear();
     this.targetCursors = [];
     this.actionFeedbackCursorTargetIds = [];
 
@@ -403,13 +425,24 @@ export class BattleScene extends Phaser.Scene {
       )
         .setAlign("center")
         .setTint(0xffffff);
+      const effectIconContainer = this.add.container(
+        hpBarLocalX,
+        hpBarLocalY + EFFECT_ICON_OFFSET_Y_FROM_HP_BAR,
+      );
 
       hpBarFill.setOrigin(0, 0.5);
       if (this.isActorPlaceholderBody(body)) {
         body.setStrokeStyle(2, 0xffffff, 0.45);
       }
       hpBarBorder.setStrokeStyle(1, NORMAL_HP_BORDER_COLOR, 1);
-      container.add([body, hpBarBackground, hpBarFill, hpBarBorder, hpText]);
+      container.add([
+        body,
+        hpBarBackground,
+        hpBarFill,
+        hpBarBorder,
+        hpText,
+        effectIconContainer,
+      ]);
       this.worldLayer?.add(container);
 
       this.actorContainersById.set(actor.id, container);
@@ -419,6 +452,7 @@ export class BattleScene extends Phaser.Scene {
       this.actorHpBarBackgroundById.set(actor.id, hpBarBackground);
       this.actorHpBarFillById.set(actor.id, hpBarFill);
       this.actorHpBarBorderById.set(actor.id, hpBarBorder);
+      this.actorEffectIconContainersById.set(actor.id, effectIconContainer);
     });
   }
 
@@ -447,9 +481,137 @@ export class BattleScene extends Phaser.Scene {
       }
       hpText.setText(`${currentHp}/${actor.stats.maxHp}`);
       hpBarFill.width = HP_BAR_WIDTH * hpRatio;
+      this.syncActorEffectIcons(actor);
     });
 
     this.updateActorVisualStates();
+  }
+
+  private syncActorEffectIcons(actor: BattleActor): void {
+    const iconContainer = this.actorEffectIconContainersById.get(actor.id);
+
+    if (!iconContainer) {
+      return;
+    }
+
+    iconContainer.removeAll(true);
+    const categoryOrder = { buff: 0, debuff: 1, status: 2 } as const;
+    const definitions = actor.activeEffects
+      .map((effect) => requireBattleEffectData(effect.effectId))
+      .sort(
+        (a, b) =>
+          categoryOrder[a.category] - categoryOrder[b.category] ||
+          a.id.localeCompare(b.id),
+      );
+    const maximumSlots = Math.max(
+      1,
+      Math.floor(
+        (HP_BAR_WIDTH + EFFECT_ICON_GAP) /
+          (EFFECT_ICON_SIZE + EFFECT_ICON_GAP),
+      ),
+    );
+    const visibleDefinitions =
+      definitions.length > maximumSlots
+        ? definitions.slice(0, maximumSlots - 1)
+        : definitions;
+    const hasOverflow = definitions.length > maximumSlots;
+    const iconCount = visibleDefinitions.length + (hasOverflow ? 1 : 0);
+    const rowWidth =
+      iconCount * EFFECT_ICON_SIZE + Math.max(0, iconCount - 1) * EFFECT_ICON_GAP;
+    const startX = Math.round(-rowWidth / 2 + EFFECT_ICON_SIZE / 2);
+
+    visibleDefinitions.forEach((definition, index) => {
+      const icon = this.createEffectIcon(definition);
+      icon.setPosition(
+        startX + index * (EFFECT_ICON_SIZE + EFFECT_ICON_GAP),
+        0,
+      );
+      iconContainer.add(icon);
+    });
+
+    if (hasOverflow) {
+      const overflowIcon = this.createEffectOverflowIcon();
+      overflowIcon.setPosition(
+        startX + visibleDefinitions.length * (EFFECT_ICON_SIZE + EFFECT_ICON_GAP),
+        0,
+      );
+      iconContainer.add(overflowIcon);
+    }
+  }
+
+  private createEffectIcon(
+    definition: BattleEffectData,
+  ): Phaser.GameObjects.Container | Phaser.GameObjects.Image {
+    if (
+      definition.iconTextureKey &&
+      this.textures.exists(definition.iconTextureKey)
+    ) {
+      return this.add
+        .image(0, 0, definition.iconTextureKey)
+        .setDisplaySize(EFFECT_ICON_SIZE, EFFECT_ICON_SIZE)
+        .setOrigin(0.5);
+    }
+
+    const color = this.getEffectCategoryColor(definition);
+    const icon = this.add.container(0, 0);
+    const background = this.add.rectangle(
+      0,
+      0,
+      EFFECT_ICON_SIZE,
+      EFFECT_ICON_SIZE,
+      color,
+    );
+    background.setStrokeStyle(1, 0xffffff, 0.8);
+    icon.add(background);
+
+    if (definition.id === "attack_up") {
+      icon.add([
+        this.add.rectangle(0, 1, 2, 4, 0xffffff),
+        this.add.rectangle(-2, -1, 2, 2, 0xffffff),
+        this.add.rectangle(2, -1, 2, 2, 0xffffff),
+      ]);
+    } else if (definition.id === "defense_down") {
+      icon.add(this.add.rectangle(0, 0, 6, 2, 0xffffff).setAngle(-45));
+    } else {
+      icon.add([
+        this.add.rectangle(-2, -1, 2, 2, 0xffffff),
+        this.add.rectangle(1, 1, 2, 2, 0xffffff),
+      ]);
+    }
+
+    return icon;
+  }
+
+  private createEffectOverflowIcon(): Phaser.GameObjects.Container {
+    const icon = this.add.container(0, 0);
+    const background = this.add.rectangle(
+      0,
+      0,
+      EFFECT_ICON_SIZE,
+      EFFECT_ICON_SIZE,
+      EFFECT_ICON_OVERFLOW_COLOR,
+    );
+    background.setStrokeStyle(1, 0xffffff, 0.8);
+    icon.add(background);
+    icon.add([
+      this.add.rectangle(-2, 0, 1, 1, 0xffffff),
+      this.add.rectangle(0, 0, 1, 1, 0xffffff),
+      this.add.rectangle(2, 0, 1, 1, 0xffffff),
+    ]);
+
+    return icon;
+  }
+
+  private getEffectCategoryColor(definition: BattleEffectData): number {
+    if (definition.category === "buff") {
+      return EFFECT_ICON_BUFF_COLOR;
+    }
+
+    if (definition.category === "debuff") {
+      return EFFECT_ICON_DEBUFF_COLOR;
+    }
+
+    return EFFECT_ICON_STATUS_COLOR;
   }
 
   private updateActorVisualStates(): void {
@@ -998,6 +1160,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.cancelEnemyActionTimer();
+    this.clearCurrentBattleEffects();
     this.scene.start(SceneKeys.Field);
   }
 
@@ -1055,6 +1218,7 @@ export class BattleScene extends Phaser.Scene {
 
     if (command.id === "escape") {
       this.cancelEnemyActionTimer();
+      this.clearCurrentBattleEffects();
       this.scene.start(SceneKeys.Field);
       return;
     }
@@ -1215,7 +1379,7 @@ export class BattleScene extends Phaser.Scene {
     this.refreshBattleActorVisuals();
     this.actionFeedbackCursorTargetIds = [];
     this.showBattleFeedbacks(result.feedbacks ?? []);
-    if (skill.effectKind === "damage") {
+    if (skill.effectKind === "damage" || skill.effectKind === "special") {
       this.playBattleImpactCameraEffect();
     }
     this.selectedCommandIndex = 0;
@@ -1254,7 +1418,7 @@ export class BattleScene extends Phaser.Scene {
     this.refreshBattleActorVisuals();
     this.actionFeedbackCursorTargetIds = defenders.map((defender) => defender.id);
     this.showBattleFeedbacks(result.feedbacks ?? []);
-    if (skill.effectKind === "damage") {
+    if (skill.effectKind === "damage" || skill.effectKind === "special") {
       this.playBattleImpactCameraEffect();
     }
     this.selectedCommandIndex = 0;
@@ -1280,6 +1444,7 @@ export class BattleScene extends Phaser.Scene {
 
     this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
+    this.showBattleFeedbacks(result.feedbacks ?? []);
     this.selectedCommandIndex = 0;
     this.selectedSkillIndex = 0;
     this.selectedTargetIndex = 0;
@@ -1307,11 +1472,10 @@ export class BattleScene extends Phaser.Scene {
 
     if (isActorDefeated(activeActor)) {
       const previousTurnIndex = this.battleState.turnIndex;
-      this.applyBattleStateAfterTurnAdvance(
-        advanceTurn(this.battleState),
-        previousTurnIndex,
-      );
+      const transition = completeBattleTurn(this.battleState);
+      this.applyBattleStateAfterTurnAdvance(transition.state, previousTurnIndex);
       this.refreshBattleActorVisuals();
+      this.showBattleFeedbacks(transition.feedbacks);
       this.syncUiPhaseWithState();
       this.redrawBattleText();
       return;
@@ -1328,11 +1492,10 @@ export class BattleScene extends Phaser.Scene {
 
     if (!actionPlan) {
       const previousTurnIndex = this.battleState.turnIndex;
-      this.applyBattleStateAfterTurnAdvance(
-        advanceTurn(this.battleState),
-        previousTurnIndex,
-      );
+      const transition = completeBattleTurn(this.battleState);
+      this.applyBattleStateAfterTurnAdvance(transition.state, previousTurnIndex);
       this.refreshBattleActorVisuals();
+      this.showBattleFeedbacks(transition.feedbacks);
       this.syncUiPhaseWithState();
       this.redrawBattleText();
       return;
@@ -1353,7 +1516,10 @@ export class BattleScene extends Phaser.Scene {
     this.applyBattleStateAfterTurnAdvance(result.state, previousTurnIndex);
     this.refreshBattleActorVisuals();
     this.showBattleFeedbacks(result.feedbacks ?? []);
-    if (actionPlan.skill.effectKind === "damage") {
+    if (
+      actionPlan.skill.effectKind === "damage" ||
+      actionPlan.skill.effectKind === "special"
+    ) {
       this.playBattleImpactCameraEffect();
     }
     this.enterActionFeedbackPhase();
@@ -1600,6 +1766,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (getBattleResult(this.battleState) !== "in_progress") {
+      this.battleState = clearAllBattleEffects(this.battleState);
       this.prepareBattleResultPayload();
       this.uiPhase = "battle_end";
       this.actionFeedbackCursorTargetIds = [];
@@ -1624,12 +1791,14 @@ export class BattleScene extends Phaser.Scene {
     if (battleResult === "victory") {
       this.prepareBattleResultPayload();
       this.savePartyRuntimeFromBattleState();
+      this.clearCurrentBattleEffects();
       this.cancelEnemyActionTimer();
       this.scene.start(SceneKeys.Field, this.battleResultPayload);
       return;
     }
 
     if (battleResult === "defeat") {
+      this.clearCurrentBattleEffects();
       this.cancelEnemyActionTimer();
       resetVerticalSliceRuntime();
       this.scene.start(SceneKeys.Title);
@@ -1876,6 +2045,7 @@ export class BattleScene extends Phaser.Scene {
     const battleResult = getBattleResult(this.battleState);
 
     if (battleResult === "victory" || battleResult === "defeat") {
+      this.battleState = clearAllBattleEffects(this.battleState);
       this.battleResultPayload = {
         battleResult,
         encounterId: this.encounterId,
@@ -2040,5 +2210,19 @@ export class BattleScene extends Phaser.Scene {
     this.input.keyboard?.removeAllListeners("keydown-ESC");
     this.input.keyboard?.removeAllListeners("keydown-C");
     this.input.keyboard?.removeAllListeners("keydown-D");
+  }
+
+  private clearCurrentBattleEffects(): void {
+    if (this.battleState) {
+      this.battleState = clearAllBattleEffects(this.battleState);
+    }
+  }
+
+  private handleBattleSceneShutdown(): void {
+    this.clearCurrentBattleEffects();
+    this.actionFeedbackTimer?.remove(false);
+    this.actionFeedbackTimer = undefined;
+    this.cancelEnemyActionTimer();
+    this.clearBattleInputHandlers();
   }
 }
