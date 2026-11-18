@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 # Integration checks use actual Autoloads, nodes and independently inspected Phaser geometry.
 class AssetLookupFixture extends DataRegistry:
 	var source: DataRegistry
@@ -274,6 +275,9 @@ func _routes() -> void:
 		return
 	_check(not _session.has_game(), "standalone Escape safe Title")
 	_key(KEY_ENTER)
+	if not await _wait_scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _wait_scene("FieldScene"):
 		return
 	_marker_cursor(Vector2(48, 156), Vector2(144, 156), true)
@@ -282,6 +286,7 @@ func _routes() -> void:
 func _run() -> void:
 	_session = root.get_node("GameSession")
 	_router = root.get_node("SceneRouter")
+	_check(PartyFixture.isolate(_router), "isolated Party Setup save")
 	_registry = _session.get_registry()
 	_check(_session.definitions_ready() and not _session.has_game(), "real Autoload readiness")
 	var before_definitions: Dictionary = _registry.get_dataset_snapshot()

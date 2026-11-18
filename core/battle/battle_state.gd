@@ -1,12 +1,15 @@
 class_name BattleState
 extends RefCounted
 
+const Slots = preload("res://core/session/party_slots.gd")
+
 var actors: Array[BattleActor] = []
 var formation: BattleFormation
+var _ally_slots: Dictionary = {}
 var active_actor_id: String = ""
 var messages: Array[String] = []
 
-static func create(source_actors: Array[BattleActor]) -> Dictionary:
+static func create(source_actors: Array[BattleActor], ally_slots: Dictionary = {}) -> Dictionary:
 	var state: BattleState = BattleState.new()
 	var seen: Dictionary = {}
 	for actor: BattleActor in source_actors:
@@ -19,7 +22,15 @@ static func create(source_actors: Array[BattleActor]) -> Dictionary:
 			return {"ok": false, "error": "duplicate_actor:" + actor.id}
 		seen[actor.id] = true
 		state.actors.append(actor.copy())
-	state.formation = BattleFormation.new(state.actors)
+	if not ally_slots.is_empty():
+		var ids: Array[String] = []
+		for actor: BattleActor in state.actors:
+			if actor.is_ally():
+				ids.append(actor.id)
+		if not Slots.matches_members(ally_slots, ids):
+			return {"ok": false, "error": "invalid_ally_slots"}
+		state._ally_slots = ally_slots.duplicate()
+	state.formation = BattleFormation.new(state.actors, ally_slots)
 	return {"ok": true, "state": state, "error": ""}
 
 static func from_snapshot(snapshot: Dictionary) -> Dictionary:
@@ -33,7 +44,10 @@ static func from_snapshot(snapshot: Dictionary) -> Dictionary:
 		if not parsed["ok"]:
 			return parsed
 		entries.append(parsed["actor"])
-	var result: Dictionary = create(entries)
+	var ally_slots: Variant = snapshot.get("allySlots", {})
+	if typeof(ally_slots) != TYPE_DICTIONARY:
+		return {"ok": false, "error": "invalid_ally_slots"}
+	var result: Dictionary = create(entries, ally_slots)
 	if not result["ok"]:
 		return result
 	var state: BattleState = result["state"]
@@ -65,6 +79,7 @@ func copy() -> BattleState:
 	for actor: BattleActor in actors:
 		state.actors.append(actor.copy())
 	state.formation = formation
+	state._ally_slots = _ally_slots.duplicate()
 	state.active_actor_id = active_actor_id
 	state.messages = messages.duplicate()
 	return state
@@ -73,7 +88,10 @@ func to_snapshot() -> Dictionary:
 	var snapshots: Array[Dictionary] = []
 	for actor: BattleActor in actors:
 		snapshots.append(actor.to_snapshot())
-	return {"actors": snapshots, "activeActorId": active_actor_id, "messages": messages.duplicate()}
+	var snapshot: Dictionary = {"actors": snapshots, "activeActorId": active_actor_id, "messages": messages.duplicate()}
+	if not _ally_slots.is_empty():
+		snapshot["allySlots"] = _ally_slots.duplicate()
+	return snapshot
 
 func formation_bonuses(actor: BattleActor) -> Array[Dictionary]:
 	return formation.contributions(actors, actor)

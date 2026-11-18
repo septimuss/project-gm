@@ -1,4 +1,4 @@
-extends "res://dev/battle_formation_passive_smoke.gd"
+extends "res://dev/party_setup_smoke.gd"
 # Portable release probe: reuses existing input/phase/commit helpers.
 # No source-disk data or external baselines are required.
 const Catalog = preload("res://dev/asset_catalog.gd")
@@ -260,9 +260,9 @@ func _escape_defeat_preview() -> bool:
 	await _capture("preview")
 	_key(KEY_ESCAPE)
 	await _scene("TitleScene")
-	_key(KEY_KP_ENTER)
-	await _scene("FieldScene")
-	_check(_session.get_party_snapshot() == _fresh_party, "keypad Title starts explicit fresh game")
+	if not await _new_game(KEY_KP_ENTER):
+		return false
+	_check(_session.get_party_snapshot() == _fresh_party, "keypad Party Setup starts the default party")
 	return true
 
 func _run() -> void:
@@ -291,6 +291,14 @@ func _run() -> void:
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/title/title_scene.tscn", "packaged actual main scene setting")
 	_check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "probe opens actual normal main Title")
 	await _scene("TitleScene")
+	if OS.get_cmdline_user_args().has("--party-setup-only") or OS.get_cmdline_user_args().has("--party-restart-probe"):
+		if OS.get_cmdline_user_args().has("--party-restart-probe"):
+			await _party_restart_probe()
+		else:
+			await _play_party_setup()
+		print("Packaged Party Setup smoke: %d passed, %d failed; display=%s" % [_passed, _failed, DisplayServer.get_name()])
+		quit(0 if _failed == 0 else 1)
+		return
 	if OS.get_cmdline_user_args().has("--t06-only"):
 		_passive_rules()
 		await _play_passives()

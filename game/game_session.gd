@@ -90,6 +90,9 @@ func get_generation() -> int:
 func get_party_snapshot() -> Array[Dictionary]:
 	return _state.get_party_snapshot() if definitions_ready() else []
 
+func get_party_slots() -> Dictionary:
+	return _state.get_party_slots() if definitions_ready() else {}
+
 func get_current_field_id() -> String:
 	return _state.get_current_field_id() if definitions_ready() else ""
 
@@ -141,7 +144,7 @@ func validate_entry(entry: BattleEntryContext, debug_prepare: bool = false) -> b
 
 # A short-lived candidate prevents changes if the engine rejects scene replacement.
 # It is not another persistent session owner or a general transaction system.
-func _prepare_route_state(operation: String, entry: BattleEntryContext, result: BattleExitResult) -> SessionState:
+func _prepare_route_state(operation: String, entry: BattleEntryContext, result: BattleExitResult, formation: Variant = null) -> SessionState:
 	if not definitions_ready():
 		_fail("Definitions unavailable for gameplay route")
 		return null
@@ -149,7 +152,7 @@ func _prepare_route_state(operation: String, entry: BattleEntryContext, result: 
 	var valid: bool = false
 	match operation:
 		"new_game":
-			valid = candidate.start_new_game()
+			valid = candidate.start_new_game("FIELD_001", formation)
 		"battle":
 			valid = candidate.validate_battle_entry(entry)
 		"debug_battle":

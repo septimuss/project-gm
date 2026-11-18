@@ -9,12 +9,13 @@ var _rows: Dictionary[String, String] = {}
 var _encounter_order: Dictionary[String, int] = {}
 
 
-func _init(actors: Array[BattleActor]) -> void:
+func _init(actors: Array[BattleActor], ally_slots: Dictionary = {}) -> void:
 	var allies: int = 0
 	var enemies: int = 0
 	for actor: BattleActor in actors:
 		var index: int = allies if actor.is_ally() else enemies
-		var slot: int = Config.FORMATION_SLOT_IDS[index] if index < Config.FORMATION_SLOT_IDS.size() else index + 1
+		var default_slot: int = Config.FORMATION_SLOT_IDS[index] if index < Config.FORMATION_SLOT_IDS.size() else index + 1
+		var slot: int = int(ally_slots.get(actor.id, default_slot)) if actor.is_ally() else default_slot
 		_encounter_order[actor.id] = _encounter_order.size()
 		_slots[actor.id] = slot
 		# Allies face left; enemies face right. The middle-facing column is front.

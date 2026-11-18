@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 const Navigation = preload("res://core/field/field_navigation.gd")
 const Session = preload("res://game/game_session.gd")
 const Battle = preload("res://scenes/battle/battle_scene.gd")
@@ -159,6 +160,9 @@ func _integration_checks() -> void:
 		return
 	_key(KEY_ENTER)
 	_key(KEY_ENTER, true)
+	if not await _wait_scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _wait_scene("FieldScene"):
 		return
 	_check(_entry_observations[0]["busy"] and not _entry_observations[0]["snapshot"].has("selectedTargetPanelId"), "new Field ready observes absent selection while locked")
@@ -343,6 +347,7 @@ func _route_checks() -> void:
 func _run() -> void:
 	_session = root.get_node("GameSession")
 	_router = root.get_node("SceneRouter")
+	_check(PartyFixture.isolate(_router), "isolated Party Setup save")
 	_check(_session.definitions_ready() and not _session.has_game(), "real Autoload readiness")
 	var definitions: Dictionary = _session.get_registry().get_dataset_snapshot()
 	node_added.connect(_on_node_added)

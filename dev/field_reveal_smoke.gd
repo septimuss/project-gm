@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 const Field = preload("res://scenes/field/field_scene.gd")
 const Player = preload("res://scenes/field/panel_reveal_player.gd")
 const Router = preload("res://game/scene_router.gd")
@@ -195,6 +196,9 @@ func _normal_reveal() -> void:
 	if not await _wait_scene("TitleScene"):
 		return
 	_key(KEY_ENTER)
+	if not await _wait_scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _wait_scene("FieldScene"):
 		return
 	var field: Node = current_scene
@@ -437,6 +441,9 @@ func _cancellation_and_stale() -> void:
 	if not await _wait_scene("TitleScene"):
 		return
 	_key(KEY_ENTER)
+	if not await _wait_scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _wait_scene("FieldScene"):
 		return
 	var fresh: Dictionary = _session.get_session_snapshot()
@@ -463,6 +470,7 @@ func _cancellation_and_stale() -> void:
 func _run() -> void:
 	_session = root.get_node("GameSession")
 	_router = root.get_node("SceneRouter")
+	_check(PartyFixture.isolate(_router), "isolated Party Setup save")
 	var definitions: Dictionary = _session.get_registry().get_dataset_snapshot()
 	await _normal_reveal()
 	if current_scene != null and current_scene.name == "FieldScene":

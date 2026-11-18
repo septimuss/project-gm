@@ -3,9 +3,11 @@ extends RefCounted
 
 const Entry = preload("res://core/battle/battle_entry_context.gd")
 const Exit = preload("res://core/battle/battle_exit_result.gd")
+const Slots = preload("res://core/session/party_slots.gd")
 
 var _registry: DataRegistry
 var _party: Array[Dictionary] = []
+var _party_slots: Dictionary = {}
 var _fields: Dictionary[String, Dictionary] = {}
 var _active_field_id: String = ""
 var _has_game: bool = false
@@ -37,16 +39,14 @@ func _require_game() -> bool:
 		return _fail("Session has no live game or validated definitions")
 	return true
 
-func start_new_game(field_id: String = "FIELD_001") -> bool:
+func start_new_game(field_id: String = "FIELD_001", formation: Variant = null) -> bool:
 	if not definitions_ready():
 		return _fail("New game requires validated definitions")
 	var definition: Dictionary = _registry.get_field(field_id)
 	if definition.is_empty():
 		return _fail("Unknown starting field: " + field_id)
-	var party: Array[Dictionary] = _fresh_party()
-	if party.is_empty():
+	if not _initialize_party(formation):
 		return false
-	_party = party
 	_fields.clear()
 	_fields[field_id] = _fresh_field(definition)
 	_active_field_id = field_id
@@ -60,10 +60,8 @@ func start_new_game(field_id: String = "FIELD_001") -> bool:
 func reset_progress() -> bool:
 	if not definitions_ready():
 		return _fail("Reset requires validated definitions")
-	var party: Array[Dictionary] = _fresh_party()
-	if party.is_empty():
+	if not _initialize_party(null):
 		return false
-	_party = party
 	_fields.clear()
 	_active_field_id = ""
 	_has_game = false
@@ -72,17 +70,19 @@ func reset_progress() -> bool:
 	_last_error = ""
 	return true
 
-func _fresh_party() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for player_id: String in _registry.get_party_ids():
-		var definition: Dictionary = _registry.get_player(player_id)
-		if definition.is_empty():
-			_fail("Unknown party definition: " + player_id)
-			return []
-		result.append({"playerId": player_id, "currentHp": int(definition["stats"]["maxHp"])})
-	if result.is_empty():
-		_fail("Starting party is empty")
-	return result
+func _initialize_party(formation: Variant) -> bool:
+	var slots: Variant = Slots.default_slots(_registry) if formation == null else formation
+	var error: String = Slots.validation_error(slots, _registry)
+	if not error.is_empty():
+		return _fail(error)
+	var party: Array[Dictionary] = []
+	for slot: int in Slots.ORDER:
+		var id: Variant = slots[slot - 1]
+		if id != null:
+			party.append({"playerId": id, "currentHp": int(_registry.get_player(id)["stats"]["maxHp"])})
+	_party = party
+	_party_slots = Slots.player_slots(slots)
+	return true
 
 func _fresh_field(definition: Dictionary) -> Dictionary:
 	var panels: Dictionary = {}
@@ -107,17 +107,21 @@ func get_current_field_id() -> String:
 func get_party_snapshot() -> Array[Dictionary]:
 	return _party.duplicate(true)
 
+func get_party_slots() -> Dictionary:
+	return _party_slots.duplicate()
+
 func get_field_snapshot(field_id: String = "") -> Dictionary:
 	var id: String = _active_field_id if field_id.is_empty() else field_id
 	return _fields[id].duplicate(true) if _fields.has(id) else {}
 
 func get_snapshot() -> Dictionary:
 	return {"hasGame": _has_game, "generation": _generation, "lastConsumedToken": _last_consumed_token,
-		"activeFieldId": _active_field_id, "party": get_party_snapshot(), "fields": _fields.duplicate(true)}
+		"activeFieldId": _active_field_id, "party": get_party_snapshot(), "partySlots": get_party_slots(), "fields": _fields.duplicate(true)}
 
 func copy() -> SessionState:
 	var result: SessionState = SessionState.new(_registry)
 	result._party = _party.duplicate(true)
+	result._party_slots = _party_slots.duplicate()
 	result._fields = _fields.duplicate(true)
 	result._active_field_id = _active_field_id
 	result._has_game = _has_game
@@ -257,6 +261,8 @@ func validate_battle_entry(entry: BattleEntryContext, require_current_panel: boo
 		return _fail("Encounter does not match configured battle/boss return panel")
 	if entry.get_party_snapshot() != _party:
 		return _fail("Battle entry party snapshot does not match session")
+	if entry.get_party_slots() != _party_slots:
+		return _fail("Battle entry formation does not match session")
 	return true
 
 func apply_battle_result(entry: BattleEntryContext, result: BattleExitResult) -> bool:
@@ -280,6 +286,6 @@ func apply_battle_result(entry: BattleEntryContext, result: BattleExitResult) ->
 		_fields[entry.return_field_id]["currentPanelId"] = entry.return_panel_id
 		_fields[entry.return_field_id]["panelStates"][entry.return_panel_id]["revealState"] = "revealed"
 		_fields[entry.return_field_id]["panelStates"][entry.return_panel_id]["cleared"] = true
-	# Escape keeps persistent HP/SP and all existing field location/progress.
+	# Escape retains the current party, formation, and field progress.
 	_last_consumed_token = entry.entry_token
 	return true

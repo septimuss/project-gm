@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 
 const Registry = preload("res://data/data_registry.gd")
 const State = preload("res://core/session/session_state.gd")
@@ -191,6 +192,7 @@ func _pulse(code: Key) -> void:
 func _routing_checks() -> void:
 	_session = root.get_node("GameSession")
 	_router = root.get_node("SceneRouter")
+	_check(PartyFixture.isolate(_router), "isolated Party Setup save")
 	_router.transition_finished.connect(_on_transition)
 	var session_identity: int = _session.get_instance_id()
 	var router_identity: int = _router.get_instance_id()
@@ -207,9 +209,13 @@ func _routing_checks() -> void:
 		_check(not _session.update_party([{"playerId": "PLAYER_01", "currentHp": 1}]), "pending route blocks persistent updates")
 		_key(KEY_ENTER, false)
 		_key(KEY_KP_ENTER, false)
+		if not await _wait_scene("PartySetup"):
+			return
+		_check(_router.get_transition_count() == transitions + 1, "exactly one Party Setup replacement before confirmation")
+		PartyFixture.confirm_default(KEY_KP_ENTER if cycle == 1 else KEY_ENTER)
 		if not await _wait_scene("FieldScene"):
 			return
-		_check(_router.get_transition_count() == transitions + 1, "exactly one new-game replacement")
+		_check(_router.get_transition_count() == transitions + 2, "exactly one confirmed field replacement")
 		_check(_session.get_field_snapshot()["currentPanelId"] == "P_START" and _session.get_party_snapshot()[0]["currentHp"] == 36, "Title explicit reset")
 		for arrow: Key in [KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT]:
 			await _pulse(arrow)
@@ -312,6 +318,9 @@ func _routing_checks() -> void:
 		return
 	_check(not _session.has_game() and _session.get_field_snapshot().is_empty() and _session.get_party_snapshot()[0]["currentHp"] == 36 and not _router.has_active_battle(), "defeat returns fresh inactive session")
 	await _pulse(KEY_ENTER)
+	if not await _wait_scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _wait_scene("FieldScene"):
 		return
 	before = _session.get_session_snapshot()

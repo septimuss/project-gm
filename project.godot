@@ -84,6 +84,35 @@ battle_select_next={
 ]
 }
 
+party_left={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194319)]
+}
+party_right={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194321)]
+}
+party_up={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194320)]
+}
+party_down={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194322)]
+}
+party_page_previous={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194323)]
+}
+party_page_next={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":4194324)]
+}
+party_place={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"device":16,"physical_keycode":32)]
+}
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0

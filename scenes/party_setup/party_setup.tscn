@@ -1,0 +1,378 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/party_setup/party_setup.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.102, 0.149, 0.137, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.34, 0.29, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_overlay"]
+bg_color = Color(0.086, 0.132, 0.115, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.44, 0.56, 0.42, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.01, 0.02, 0.012, 0.45)
+shadow_size = 6
+
+[node name="PartySetup" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.067, 0.102, 0.094, 1)
+
+[node name="Header" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 45.0
+mouse_filter = 2
+color = Color(0.096, 0.145, 0.125, 1)
+
+[node name="Divider" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 44.0
+offset_right = 624.0
+offset_bottom = 45.0
+mouse_filter = 2
+color = Color(0.265, 0.367, 0.302, 1)
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 7.0
+offset_right = 624.0
+offset_bottom = 37.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 24
+text = "Party Setup"
+
+[node name="Roster" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 51.0
+offset_right = 311.0
+offset_bottom = 68.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 12
+text = "Roster"
+
+[node name="RosterGrid" type="GridContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 73.0
+offset_right = 314.0
+offset_bottom = 293.0
+mouse_filter = 2
+theme_override_constants/h_separation = 5
+theme_override_constants/v_separation = 5
+columns = 3
+
+[node name="Page" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 296.0
+offset_right = 314.0
+offset_bottom = 312.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.647, 0.722, 0.663, 1)
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+
+[node name="DetailPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 51.0
+offset_right = 624.0
+offset_bottom = 178.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="CharacterName" type="Label" parent="DetailPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 282.0
+offset_bottom = 33.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="DetailsScroll" type="ScrollContainer" parent="DetailPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 36.0
+offset_right = 282.0
+offset_bottom = 120.0
+mouse_filter = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+
+[node name="DetailsText" type="Label" parent="DetailPanel/DetailsScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_constants/line_spacing = 0
+autowrap_mode = 3
+
+[node name="SkillPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 184.0
+offset_right = 624.0
+offset_bottom = 314.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="SkillHeading" type="Label" parent="SkillPanel"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 282.0
+offset_bottom = 22.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 12
+text = "Skills"
+
+[node name="Skill1" type="Label" parent="SkillPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 26.0
+offset_right = 282.0
+offset_bottom = 56.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_constants/line_spacing = 0
+
+[node name="Skill2" type="Label" parent="SkillPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 57.0
+offset_right = 282.0
+offset_bottom = 87.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_constants/line_spacing = 0
+
+[node name="Skill3" type="Label" parent="SkillPanel"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 12.0
+offset_top = 88.0
+offset_right = 282.0
+offset_bottom = 118.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_constants/line_spacing = 0
+
+[node name="Status" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 315.0
+offset_right = 624.0
+offset_bottom = 333.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Hint" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 16.0
+offset_top = 334.0
+offset_right = 624.0
+offset_bottom = 356.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.647, 0.722, 0.663, 1)
+theme_override_font_sizes/font_size = 11
+
+[node name="Formation" type="Panel" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 53.0
+offset_top = 49.0
+offset_right = 277.0
+offset_bottom = 311.0
+mouse_filter = 2
+visible = false
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay")
+
+[node name="FormationHeading" type="Label" parent="Formation"]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 4.0
+offset_right = 212.0
+offset_bottom = 27.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 16
+text = "Formation"
+horizontal_alignment = 1
+
+[node name="Front" type="Label" parent="Formation"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 29.0
+offset_right = 108.0
+offset_bottom = 47.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 11
+text = "Front"
+horizontal_alignment = 1
+
+[node name="Rear" type="Label" parent="Formation"]
+layout_mode = 0
+offset_left = 116.0
+offset_top = 29.0
+offset_right = 214.0
+offset_bottom = 47.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 11
+text = "Rear"
+horizontal_alignment = 1
+
+[node name="FormationGrid" type="GridContainer" parent="Formation"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 10.0
+offset_top = 50.0
+offset_right = 214.0
+offset_bottom = 244.0
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 7
+columns = 2
+
+[node name="ConfirmLayer" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+visible = false
+
+[node name="Shade" type="ColorRect" parent="ConfirmLayer"]
+layout_mode = 0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.023, 0.043, 0.034, 0.68)
+
+[node name="Dialog" type="Panel" parent="ConfirmLayer"]
+layout_mode = 0
+offset_left = 139.0
+offset_top = 96.0
+offset_right = 501.0
+offset_bottom = 264.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_overlay")
+
+[node name="ConfirmTitle" type="Label" parent="ConfirmLayer/Dialog"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 8.0
+offset_right = 348.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 19
+text = "Confirm party"
+
+[node name="StartChoice" type="Panel" parent="ConfirmLayer/Dialog"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 42.0
+offset_right = 348.0
+offset_bottom = 71.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ChoiceText" type="Label" parent="ConfirmLayer/Dialog/StartChoice"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 1.0
+offset_right = 324.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 13
+text = "Confirm Party and Start Game"
+vertical_alignment = 1
+
+[node name="BackChoice" type="Panel" parent="ConfirmLayer/Dialog"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 76.0
+offset_right = 348.0
+offset_bottom = 105.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="ChoiceText" type="Label" parent="ConfirmLayer/Dialog/BackChoice"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 1.0
+offset_right = 324.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.902, 0.929, 0.875, 1)
+theme_override_font_sizes/font_size = 13
+text = "Back to Character List"
+vertical_alignment = 1
+
+[node name="ConfirmationError" type="Label" parent="ConfirmLayer/Dialog"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 14.0
+offset_top = 110.0
+offset_right = 348.0
+offset_bottom = 159.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.839, 0.937, 0.608, 1)
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3

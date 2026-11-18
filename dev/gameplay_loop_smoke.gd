@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 const Battle = preload("res://scenes/battle/battle_scene.gd")
 const Router = preload("res://game/scene_router.gd")
 
@@ -97,13 +98,19 @@ func _seconds(seconds: float) -> void:
 		await process_frame
 	_check(false, "bounded game-time interval")
 
-func _new_game() -> bool:
+func _new_game(confirm: Key = KEY_ENTER) -> bool:
+	if not PartyFixture.isolate(_router):
+		_check(false, "isolated Party Setup save")
+		return false
 	if current_scene == null or current_scene.name != "TitleScene":
 		_check(_router.to_title(), "production Title navigation")
 		if not await _scene("TitleScene"):
 			return false
-	_key(KEY_ENTER)
-	_check(_router.is_busy(), "Title Enter accepts one production new-game request")
+	_key(confirm)
+	_check(_router.is_busy(), "Title Enter accepts one Party Setup request")
+	if not await _scene("PartySetup"):
+		return false
+	PartyFixture.confirm_default(confirm)
 	if not await _scene("FieldScene"):
 		return false
 	_check(_session.has_game() and _session.get_field_snapshot()["currentPanelId"] == "P_START" and _session.get_party_snapshot() == _fresh_party, "fresh game explicitly enters original field/party")
@@ -389,10 +396,9 @@ func _escape_and_defeat() -> void:
 	_check(not _session.has_game() and reset["fields"].is_empty() and reset["activeFieldId"].is_empty() and _session.get_party_snapshot() == _fresh_party and not _router.has_active_battle() and _router.get_pending_result() == null, "committed defeat returns fresh inactive Title with no field/transient entry")
 	_key(KEY_ENTER, true)
 	_check(_session.get_session_snapshot() == reset and current_scene.name == "TitleScene", "held result Enter cannot implicitly start a new game")
-	_key(KEY_ENTER)
-	if not await _scene("FieldScene"):
+	if not await _new_game():
 		return
-	_check(_session.has_game() and _session.get_party_snapshot() == _fresh_party and _session.get_field_snapshot()["currentPanelId"] == "P_START", "explicit Title Enter starts original fresh field")
+	_check(_session.has_game() and _session.get_party_snapshot() == _fresh_party and _session.get_field_snapshot()["currentPanelId"] == "P_START", "Party Setup restarts the original field after defeat")
 	var fresh: Dictionary = _session.get_session_snapshot()
 	_check(not _router.finish_battle(defeat) and _session.get_session_snapshot() == fresh, "old defeat result cannot mutate new generation")
 	await _move("P_BATTLE_01", true)

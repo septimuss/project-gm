@@ -234,12 +234,18 @@ func refresh_from_session() -> bool:
 		return _diagnose("Field %s: missing definition or runtime snapshot." % field_id)
 	var registry: DataRegistry = session.get_registry()
 	var rows: PackedStringArray = ["Party"]
-	for member: Dictionary in session.get_party_snapshot():
+	var party: Array[Dictionary] = session.get_party_snapshot()
+	for member: Dictionary in party:
 		var player: Dictionary = registry.require_player(str(member["playerId"]))
 		if player.is_empty():
 			return _diagnose("Field %s: missing player %s." % [field_id, member["playerId"]])
-		rows.append(str(player["name"]).trim_prefix("Test "))
-		rows.append("HP %d/%d" % [member["currentHp"], player["stats"]["maxHp"]])
+		var name_text: String = str(player["name"]).trim_prefix("Test ")
+		var hp: String = "HP %d/%d" % [member["currentHp"], player["stats"]["maxHp"]]
+		if party.size() > 3:
+			rows.append(_compact_member(name_text, hp))
+		else:
+			rows.append(name_text)
+			rows.append(hp)
 	if not renderer.configure(definition, registry) or not renderer.refresh_snapshot(snapshot):
 		return _diagnose(renderer.last_error)
 	var current_id: String = str(snapshot["currentPanelId"])
@@ -250,6 +256,18 @@ func refresh_from_session() -> bool:
 	party_info.text = "\n".join(rows)
 	status.text = renderer.last_error
 	return true
+
+func _compact_member(name_text: String, hp: String) -> String:
+	var font: Font = party_info.get_theme_font("font")
+	var font_size: int = party_info.get_theme_font_size("font_size")
+	var separator: String = "  "
+	var tail: String = separator + hp
+	if font.get_string_size(name_text + tail, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= party_info.size.x:
+		return name_text + tail
+	tail = "…" + tail
+	while not name_text.is_empty() and font.get_string_size(name_text + tail, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > party_info.size.x:
+		name_text = name_text.left(-1)
+	return name_text + tail
 
 func _diagnose(message: String) -> bool:
 	renderer.hide()

@@ -10,7 +10,7 @@ func _ready() -> void:
 		get_tree().set_meta("packaged_acceptance_started", true)
 		_run_packaged_acceptance.call_deferred()
 	if not session.definitions_ready():
-		$Status.text = "Definitions unavailable. New game cannot start."
+		$Status.text = "Definitions unavailable. Party Setup can show the error."
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--verify-assets"):
 		_open_asset_verification.call_deferred()
 
@@ -23,7 +23,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"confirm"):
 		get_viewport().set_input_as_handled()
-		if not router.start_new_game():
+		if not router.open_party_setup():
 			$Status.text = router.get_last_error()
 	elif event.is_action_pressed(&"debug_open_assets"):
 		get_viewport().set_input_as_handled()

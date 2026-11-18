@@ -1,6 +1,8 @@
 class_name BattleActorFactory
 extends RefCounted
 
+const Slots = preload("res://core/session/party_slots.gd")
+
 static func create_player(input: Dictionary) -> Dictionary:
 	return _create(input, "player")
 
@@ -39,11 +41,24 @@ static func create_from_entry(entry: BattleEntryContext, registry: DataRegistry)
 	var encounter: Dictionary = registry.get_encounter(entry.encounter_id)
 	if encounter.is_empty():
 		return {"ok": false, "error": "unknown_encounter:" + entry.encounter_id}
-	return assemble(entry.get_party_snapshot(), encounter, registry)
+	var party: Array[Dictionary] = entry.get_party_snapshot()
+	var ally_slots: Dictionary = entry.get_party_slots()
+	if ally_slots.is_empty():
+		return {"ok": false, "error": "invalid_party_slots"}
+	return assemble(party, encounter, registry, ally_slots)
 
-static func assemble(party: Array[Dictionary], encounter: Dictionary, registry: DataRegistry) -> Dictionary:
+static func assemble(party: Array[Dictionary], encounter: Dictionary, registry: DataRegistry, ally_slots: Dictionary = {}) -> Dictionary:
 	if registry == null or not registry.is_ready() or party.is_empty() or typeof(encounter.get("enemies")) != TYPE_ARRAY:
 		return {"ok": false, "error": "invalid_entry_data"}
+	if not ally_slots.is_empty():
+		var ids: Array[String] = []
+		for member: Dictionary in party:
+			ids.append(str(member.get("playerId", "")))
+		if not Slots.matches_members(ally_slots, ids):
+			return {"ok": false, "error": "invalid_party_slots"}
+		party = party.duplicate()
+		party.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return Slots.ORDER.find(int(ally_slots[a["playerId"]])) < Slots.ORDER.find(int(ally_slots[b["playerId"]])))
 	var actors: Array[BattleActor] = []
 	var seen: Dictionary = {}
 	for member: Dictionary in party:
@@ -89,5 +104,5 @@ static func assemble(party: Array[Dictionary], encounter: Dictionary, registry: 
 		if not created["ok"]:
 			return created
 		actors.append(created["actor"])
-	return BattleState.create(actors)
+	return BattleState.create(actors, ally_slots)
 

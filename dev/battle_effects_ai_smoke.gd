@@ -1,4 +1,5 @@
 extends SceneTree
+const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 const Battle = preload("res://scenes/battle/battle_scene.gd")
 class ControllerFixture extends Battle:
 	func _create_initial_state(context: BattleEntryContext, definitions: DataRegistry) -> Dictionary:
@@ -275,7 +276,11 @@ func _skill(battle: Node, id: String) -> void:
 func _controller() -> void:
 	_check(_router.to_title(), "real Title request")
 	await _scene("TitleScene")
+	_check(PartyFixture.isolate(_router), "isolated Party Setup save")
 	_key(KEY_ENTER)
+	if not await _scene("PartySetup"):
+		return
+	PartyFixture.confirm_default()
 	if not await _scene("FieldScene") or not await _move("P_BATTLE_01"):
 		return
 	var snapshot: Dictionary = current_scene.state.to_snapshot()

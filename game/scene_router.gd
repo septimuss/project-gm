@@ -4,14 +4,17 @@ signal transition_finished(scene_key: String, success: bool)
 
 const Entry = preload("res://core/battle/battle_entry_context.gd")
 const Exit = preload("res://core/battle/battle_exit_result.gd")
+const PartySave = preload("res://core/session/party_save.gd")
 const SCENE_PATHS: Dictionary[String, String] = {
 	"title": "res://scenes/title/title_scene.tscn",
 	"field": "res://scenes/field/field_scene.tscn",
+	"party_setup": "res://scenes/party_setup/party_setup.tscn",
 	"battle": "res://scenes/battle/battle_scene.tscn",
 	"assets": "res://scenes/dev/asset_preview.tscn",
 }
 
 var _session: Node
+var _party_save: PartySave = PartySave.new()
 var _locked: bool = false
 var _awaiting_ready: bool = false
 var _target: String = ""
@@ -68,6 +71,20 @@ func open_assets() -> bool:
 		return _fail("Asset preview is unavailable during an active battle")
 	return _request("assets")
 
+func open_party_setup() -> bool:
+	if has_active_battle():
+		return _fail("Finish the active battle before setting up a party.")
+	return _request("party_setup")
+
+func load_party_draft() -> Dictionary:
+	return _party_save.load_draft(_session.get_registry())
+
+func start_party_game(formation: Array) -> bool:
+	var current: Node = get_tree().current_scene
+	if current == null or current.scene_file_path != SCENE_PATHS["party_setup"] or has_active_battle():
+		return _fail("Confirm a party from Party Setup.")
+	return _request("field", "new_game", null, null, formation.duplicate())
+
 func start_new_game() -> bool:
 	if not _session.definitions_ready():
 		return _fail(_session.get_last_error())
@@ -76,7 +93,7 @@ func start_new_game() -> bool:
 func enter_battle(encounter_id: String, field_id: String, panel_id: String) -> bool:
 	if _locked or has_active_battle():
 		return _fail("Battle entry rejected while routing or another battle is active")
-	var entry: BattleEntryContext = Entry.new(_next_token, _session.get_generation(), encounter_id, field_id, panel_id, _session.get_party_snapshot())
+	var entry: BattleEntryContext = Entry.new(_next_token, _session.get_generation(), encounter_id, field_id, panel_id, _session.get_party_snapshot(), _session.get_party_slots())
 	if not _session.validate_entry(entry):
 		return _fail(_session.get_last_error())
 	if not _request("battle", "battle", entry):
@@ -92,7 +109,7 @@ func debug_open_battle() -> bool:
 	var runtime: Dictionary = _session.get_field_snapshot(field_id)
 	for panel: Dictionary in definition.get("panels", []):
 		if panel["type"] in ["battle", "boss"] and not runtime["panelStates"][panel["id"]]["cleared"] and not _session.get_registry().get_encounter(str(panel.get("encounterId", ""))).is_empty():
-			var entry: BattleEntryContext = Entry.new(_next_token, _session.get_generation(), panel["encounterId"], field_id, panel["id"], _session.get_party_snapshot())
+			var entry: BattleEntryContext = Entry.new(_next_token, _session.get_generation(), panel["encounterId"], field_id, panel["id"], _session.get_party_snapshot(), _session.get_party_slots())
 			if not _session.validate_entry(entry, true):
 				return _fail(_session.get_last_error())
 			if not _request("battle", "debug_battle", entry):
@@ -122,7 +139,7 @@ func retry_pending_result() -> bool:
 		return _fail("No pending result to retry")
 	return finish_battle(_pending_result.copy())
 
-func _request(scene_key: String, operation: String = "", entry: BattleEntryContext = null, result: BattleExitResult = null) -> bool:
+func _request(scene_key: String, operation: String = "", entry: BattleEntryContext = null, result: BattleExitResult = null, formation: Variant = null) -> bool:
 	if _locked:
 		return _fail("A scene transition is already pending")
 	var path: String = SCENE_PATHS.get(scene_key, "")
@@ -137,15 +154,21 @@ func _request(scene_key: String, operation: String = "", entry: BattleEntryConte
 	_operation = operation
 	_session._set_route_lock(true)
 	_pending_result = result.copy() if result != null else _pending_result
-	_execute_route.call_deferred(packed, entry.copy() if entry != null else null, result.copy() if result != null else null)
+	_execute_route.call_deferred(packed, entry.copy() if entry != null else null, result.copy() if result != null else null, formation)
 	return true
 
-func _execute_route(packed: PackedScene, entry: BattleEntryContext, result: BattleExitResult) -> void:
+func _execute_route(packed: PackedScene, entry: BattleEntryContext, result: BattleExitResult, formation: Variant) -> void:
 	var candidate: SessionState
 	if not _operation.is_empty():
-		candidate = _session._prepare_route_state(_operation, entry, result)
+		candidate = _session._prepare_route_state(_operation, entry, result, formation)
 		if candidate == null:
 			_finish_failed(_session.get_last_error())
+			return
+	var save: Dictionary = {}
+	if formation != null:
+		save = _party_save.replace(formation)
+		if not save["ok"]:
+			_finish_failed(save["error"])
 			return
 	var prior_entry: BattleEntryContext = _active_entry
 	if _operation in ["battle", "debug_battle"]:
@@ -156,8 +179,15 @@ func _execute_route(packed: PackedScene, entry: BattleEntryContext, result: Batt
 	var error: Error = _replace_scene(packed)
 	if error != OK:
 		_active_entry = prior_entry
-		_finish_failed("Immediate scene replacement failure: error %s" % error)
+		var message: String = "Immediate scene replacement failure: error %s" % error
+		if not save.is_empty():
+			var restore_error: String = _party_save.rollback(save["previous"])
+			if not restore_error.is_empty():
+				message += " " + restore_error
+		_finish_failed(message)
 		return
+	if not save.is_empty():
+		_party_save.discard_backup(save["previous"])
 	if candidate != null:
 		_session._accept_route_state(candidate)
 	if _operation == "new_game":
