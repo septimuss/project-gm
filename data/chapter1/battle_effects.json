@@ -1,0 +1,157 @@
+[
+  {
+    "id": "attack_up",
+    "name": "Attack Up",
+    "description": "Increases effective ATK by 20%.",
+    "category": "buff",
+    "defaultDurationTurns": 3,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.2
+    }
+  },
+  {
+    "id": "defense_down",
+    "name": "Defense Down",
+    "description": "Decreases effective DEF by 20%.",
+    "category": "debuff",
+    "defaultDurationTurns": 3,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "defPercent": -0.2
+    }
+  },
+  {
+    "id": "poison",
+    "name": "Poison",
+    "description": "Deals 5% of maximum HP as damage at turn start.",
+    "category": "status",
+    "defaultDurationTurns": 3,
+    "stackPolicy": "refresh",
+    "startOfTurn": {
+      "kind": "max_hp_percent_damage",
+      "percent": 0.05
+    }
+  },
+  {
+    "id": "ignite",
+    "name": "Ignite",
+    "description": "Deals Fire damage each battle second.",
+    "category": "status",
+    "durationSeconds": 2,
+    "stackPolicy": "refresh",
+    "intervalDamage": {
+      "seconds": 1,
+      "base": 5,
+      "type": "fire"
+    }
+  },
+  {
+    "id": "freeze",
+    "name": "Freeze",
+    "description": "Slows timeline speed by 50% and adds 25% incoming physical damage.",
+    "category": "status",
+    "durationSeconds": 1,
+    "stackPolicy": "refresh",
+    "speedPercent": -0.5,
+    "incomingBonus": {
+      "physical": 0.25
+    }
+  },
+  {
+    "id": "shock",
+    "name": "Shock",
+    "description": "Holds this actor's timeline and adds 20% incoming damage.",
+    "category": "status",
+    "durationSeconds": 1,
+    "stackPolicy": "refresh",
+    "stun": true,
+    "incomingBonus": {
+      "all": 0.2
+    }
+  },
+  {
+    "id": "evasion",
+    "name": "Evasion",
+    "description": "Blocks one physical skill and matching secondary effects.",
+    "category": "buff",
+    "durationSeconds": 4,
+    "stackPolicy": "refresh",
+    "blocks": {
+      "damageTypes": [
+        "physical"
+      ],
+      "kinds": [
+        "damage",
+        "element",
+        "debuff",
+        "secondary"
+      ],
+      "consume": "on_block"
+    },
+    "charges": 1
+  },
+  {
+    "id": "invulnerability",
+    "name": "Invulnerability",
+    "description": "Blocks one matching damage event.",
+    "category": "buff",
+    "durationSeconds": 4,
+    "stackPolicy": "refresh",
+    "blocks": {
+      "damageTypes": [
+        "physical",
+        "fire",
+        "water",
+        "electric",
+        "fixed"
+      ],
+      "kinds": [
+        "damage"
+      ],
+      "consume": "on_block"
+    },
+    "charges": 1
+  },
+  {
+    "id": "protection",
+    "name": "Protection",
+    "description": "Blocks one debuff application.",
+    "category": "buff",
+    "durationSeconds": 4,
+    "stackPolicy": "refresh",
+    "blocks": {
+      "kinds": [
+        "debuff"
+      ],
+      "consume": "on_block"
+    },
+    "charges": 1
+  },
+  {
+    "id": "fire_ward",
+    "name": "Fire Ward",
+    "description": "Raises Fire resistance one tier for each charged damage use.",
+    "category": "buff",
+    "durationSeconds": 6,
+    "stackPolicy": "extend_charges",
+    "resistanceShift": {
+      "type": "fire",
+      "steps": 1
+    },
+    "charges": 1
+  },
+  {
+    "id": "fire_exposure",
+    "name": "Fire Exposure",
+    "description": "Lowers Fire resistance one tier for each charged damage use.",
+    "category": "debuff",
+    "durationSeconds": 6,
+    "stackPolicy": "extend_charges",
+    "resistanceShift": {
+      "type": "fire",
+      "steps": -1
+    },
+    "charges": 1
+  }
+]

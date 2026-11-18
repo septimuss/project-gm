@@ -1,0 +1,78 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/title/title_scene.gd" id="1_script"]
+
+[node name="TitleScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="ProjectTitle" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 608.0
+offset_bottom = 148.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.93, 0.98, 1)
+theme_override_font_sizes/font_size = 32
+text = "PROJECT-GM"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FoundationLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 156.0
+offset_right = 608.0
+offset_bottom = 192.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.93, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "Godot Foundation"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ConfirmHint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 236.0
+offset_right = 608.0
+offset_bottom = 268.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.89, 0.93, 0.98, 1)
+theme_override_font_sizes/font_size = 18
+text = "Press Enter - New Game"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AssetPreviewHint" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 284.0
+offset_right = 608.0
+offset_bottom = 312.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.65, 0.76, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+text = "F2: Asset verification"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Status" type="Label" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 320.0
+offset_right = 608.0
+offset_bottom = 348.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.9, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = ""
+vertical_alignment = 1
+autowrap_mode = 3

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "ENC_001",
+    "enemies": [
+      {
+        "monsterId": "MON_02",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "ENC_002",
+    "partyFormationPassives": {
+      "PLAYER_01": {"sourceSlots": [3], "recipientSlots": [5], "recipientClass": "defender", "stat": "def", "amount": 10}
+    },
+    "partyFollowUps": {"PLAYER_01": "S_11", "PLAYER_02": "S_12"},
+    "partySkills": {"PLAYER_03": ["S_08", "S_09", "S_10"]},
+    "enemies": [
+      {
+        "monsterId": "MON_01",
+        "count": 1
+      },
+      {
+        "monsterId": "MON_03",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "ENC_BOSS_001",
+    "enemies": [
+      {
+        "monsterId": "BOSS_01",
+        "count": 1
+      }
+    ]
+  }
+]
