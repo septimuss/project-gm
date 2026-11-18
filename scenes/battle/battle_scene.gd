@@ -15,7 +15,6 @@ var rolls: BattleRolls
 var ai_rolls: BattleAiRolls
 var effect_definitions: Dictionary = {}
 var ai_definitions: Dictionary = {}
-var _no_plan_count: int = 0
 var entry: BattleEntryContext
 var registry: DataRegistry
 var phase: Phase = Phase.ERROR
@@ -78,7 +77,7 @@ func _ready() -> void:
 			else:
 				timeline = Timeline.new(state.actors, state.formation)
 				var encounter: Dictionary = registry.get_encounter(entry.encounter_id)
-				party_resources = BattlePartyResources.new(encounter.get("partySp", {}))
+				party_resources = BattlePartyResources.new(encounter.get("sideSp", {}))
 				_initialized = true
 				diagnostic = "Waiting for Battle route readiness."
 	_refresh()
@@ -137,6 +136,7 @@ func _select_turn() -> void:
 		_refresh()
 		return
 	phase = Phase.ADVANCING
+	state.active_actor_id = ""
 	_advance_battle(0.0, true)
 
 func _process(delta: float) -> void:
@@ -200,27 +200,22 @@ func _open_turn() -> void:
 	_refresh()
 
 func _timer_valid(operation: int, token: int, generation: int, expected_phase: Phase, actor_id: String) -> bool:
-	return route_ready and operation == _operation and entry != null and token == entry.entry_token and generation == entry.session_generation and phase == expected_phase and _context_valid() and state != null and state.get_active_actor() != null and state.get_active_actor().id == actor_id
+	return route_ready and operation == _operation and entry != null and token == entry.entry_token and generation == entry.session_generation and phase == expected_phase and _context_valid() and state != null and state.active_actor_id == actor_id
 
 func _on_enemy_timeout(operation: int, token: int, generation: int, actor_id: String) -> void:
 	if not _timer_valid(operation, token, generation, Phase.ENEMY_WAIT, actor_id):
 		return
-	var plan: Dictionary = BattleEnemyAi.choose(state, actor_id, ai_definitions["monsters"], ai_definitions["skills"], ai_rolls, effect_definitions)
+	var plan: Dictionary = BattleEnemyAi.choose(state, actor_id, ai_definitions["monsters"], ai_definitions["skills"], ai_rolls, effect_definitions, party_resources, timeline.elapsed_seconds)
 	if not plan["ok"]:
 		_error("Enemy planning rejected: " + str(plan["error"]))
 		return
 	if not plan["hasPlan"]:
-		_no_plan_count += 1
-		if _no_plan_count > state.actors.size():
-			_error("No available action after repeated enemy turns.")
-			return
 		_execute_wait()
 		return
-	_no_plan_count = 0
 	var ids: Array[String] = []
 	ids.assign(plan["targetIds"])
 	var output: Dictionary = BattleActionExecutor.execute_skill(
-		state, plan["skill"], ids, rolls, effect_definitions, false, party_resources, timeline.elapsed_seconds)
+		state, plan["skill"], ids, rolls, effect_definitions, party_resources, timeline.elapsed_seconds)
 	if not output["executed"]:
 		_error("Enemy action rejected: " + str(output["reason"]))
 		return
@@ -296,7 +291,7 @@ func _present_action(action_kind: String, cursor_targets: Array[String], from_cl
 	_cancel_timers()
 	_record_visual_event(action_kind, cursor_targets, action, moves)
 	phase = Phase.ACTION_FEEDBACK
-	_feedback_callback = _on_feedback_timeout.bind(_operation, entry.entry_token, entry.session_generation, state.get_active_actor().id, from_clock)
+	_feedback_callback = _on_feedback_timeout.bind(_operation, entry.entry_token, entry.session_generation, state.active_actor_id, from_clock)
 	feedback_timer.timeout.connect(_feedback_callback, CONNECT_ONE_SHOT)
 	feedback_timer.start()
 	_refresh()
@@ -351,10 +346,9 @@ func _lookup_skill(id: String) -> Dictionary:
 func _skill_reason(skill: Dictionary) -> String:
 	if skill.is_empty():
 		return "Missing definition"
-	var capability: Dictionary = BattleResolver.skill_capability(skill, effect_definitions)
-	if not capability["ok"]:
-		return "Unavailable: " + str(capability["error"])
-	return party_resources.unavailable_reason(state.get_active_actor(), skill, timeline.elapsed_seconds)
+	var available: Dictionary = BattleActionExecutor.availability(
+		state, state.get_active_actor(), skill, party_resources, timeline.elapsed_seconds, effect_definitions)
+	return available["reason"]
 
 func skill_options() -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
@@ -406,7 +400,7 @@ func _execute_skill(ids: Array[String]) -> void:
 	var output: Dictionary = {"executed": false, "reason": "Acting ally has changed"}
 	if actor != null and actor.id == _pending_actor_id:
 		output = BattleActionExecutor.execute_skill(
-			state, pending_skill, ids, rolls, effect_definitions, false, party_resources, timeline.elapsed_seconds)
+			state, pending_skill, ids, rolls, effect_definitions, party_resources, timeline.elapsed_seconds)
 	if output["executed"]:
 		_adopt_action(output, _skill_delay(pending_skill), str(pending_skill.get("effectKind", "")), _visual_targets(ids, str(pending_skill.get("target", ""))))
 	else:
@@ -608,7 +602,7 @@ func _refresh() -> void:
 				preview_ids.assign(targets["ids"])
 	var party_sp_text: String = ""
 	if party_resources != null and phase not in [Phase.RESULT, Phase.ERROR]:
-		party_sp_text = "PARTY SP %d/%d" % [party_resources.sp, party_resources.cap]
+		party_sp_text = "PARTY SP %d/%d" % [party_resources.allies.sp, party_resources.allies.cap]
 	view.render(state, phase_name, rows, selected, selected_id, feedbacks, recent_messages,
 		diagnostic, hint, effect_definitions, _view_event, preview_ids, command_index,
 		timeline.positions if timeline != null else {}, turn_number, party_sp_text)

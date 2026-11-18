@@ -30,7 +30,7 @@ static func definition_error(definition: Dictionary) -> String:
 		for key: Variant in definition["statModifiers"]:
 			var value: Variant = definition["statModifiers"][key]
 			if key not in ["atkPercent", "defPercent"] or typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
-				return "unsupported_effect_modifier"
+				return "unsupported_effect_modifier:" + str(key)
 	if definition.has("startOfTurn"):
 		var periodic: Variant = definition["startOfTurn"]
 		if typeof(periodic) != TYPE_DICTIONARY or periodic.get("kind") != "max_hp_percent_damage" or typeof(periodic.get("percent")) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(periodic["percent"])) or float(periodic["percent"]) < 0:
@@ -184,12 +184,11 @@ static func derive(actor: BattleActor, definitions: Dictionary = {}, formation_s
 			if not is_finite(product) or absf(product) >= 9223372036854775808.0:
 				return {"ok": false, "error": "invalid_derived_stat"}
 			stats["def"] = product
-	for key: String in ["atk", "def", "dex"]:
-		if key != "dex" or formation_stats.has(key):
-			var adjusted: float = float(stats[key]) + float(formation_stats.get(key, 0.0))
-			if not is_finite(adjusted) or absf(adjusted) >= 9223372036854775808.0:
-				return {"ok": false, "error": "invalid_derived_stat"}
-			stats[key] = maxf(0.0, adjusted)
+	for key: String in ["atk", "def"]:
+		var adjusted: float = float(stats[key]) + float(formation_stats.get(key, 0.0))
+		if not is_finite(adjusted) or absf(adjusted) >= 9223372036854775808.0:
+			return {"ok": false, "error": "invalid_derived_stat"}
+		stats[key] = maxf(0.0, adjusted)
 	return {"ok": true, "stats": stats, "error": ""}
 
 static func complete_actor(actor: BattleActor) -> Dictionary:

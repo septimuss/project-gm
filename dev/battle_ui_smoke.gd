@@ -12,10 +12,20 @@ class Fixture extends Battle:
 			units.append(0.0)
 		return BattleAiRolls.fixed(units)
 	func _create_roll_provider() -> BattleRolls:
-		var bundles: Array[Dictionary] = []
-		for bundle: Dictionary in get_meta("bundles", []):
-			bundles.append(bundle)
-		return BattleRolls.fixed(bundles)
+		var critical_rolls: Array[int] = []
+		critical_rolls.assign(get_meta("critical_rolls", []))
+		return BattleRolls.fixed(critical_rolls)
+	func _activate() -> void:
+		if not route_ready and timeline != null:
+			var owner: String = state.active_actor_id
+			var actor: BattleActor = state.get_active_actor()
+			if actor != null and actor.current_hp > 0:
+				timeline.positions[owner] = 100.0
+			for id: String in get_meta("ready_next", []):
+				timeline.positions[id] = 99.0
+			party_resources.allies.sp = int(get_meta("ally_sp", 30))
+			party_resources.enemies.sp = int(get_meta("enemy_sp", 0))
+		super._activate()
 	func _lookup_skill(id: String) -> Dictionary:
 		if id == str(get_meta("missing_skill", "")):
 			return {}
@@ -107,24 +117,21 @@ func _seconds(seconds: float) -> void:
 		await process_frame
 	_check(false, "bounded elapsed game-time wait")
 
-func _bundle(hit: float = 1, critical: float = 100) -> Dictionary:
-	return {"hitRoll": hit, "criticalRoll": critical, "damageRoll": 100}
-
-func _bundles(count: int = 20, hit: float = 1, critical: float = 100) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for index: int in range(count):
-		result.append(_bundle(hit, critical))
+func _bundles(count: int = 20, critical: int = 100) -> Array[int]:
+	var result: Array[int] = []
+	result.resize(count)
+	result.fill(critical)
 	return result
 
 func _snapshot() -> Dictionary:
 	return BattleActorFactory.create_from_entry(_router.get_battle_entry(), _session.get_registry())["state"].to_snapshot()
 
-func _fixture(snapshot: Dictionary, bundles: Array[Dictionary], extras: Dictionary = {}) -> Node:
+func _fixture(snapshot: Dictionary, bundles: Array[int], extras: Dictionary = {}) -> Node:
 	var packed: PackedScene = load("res://scenes/battle/battle_scene.tscn")
 	var instance: Node = packed.instantiate()
 	instance.set_script(Fixture)
 	instance.set_meta("snapshot", snapshot)
-	instance.set_meta("bundles", bundles)
+	instance.set_meta("critical_rolls", bundles)
 	for key: String in extras:
 		instance.set_meta(key, extras[key])
 	var fixture_scene: PackedScene = PackedScene.new()
@@ -142,7 +149,10 @@ func _fixture(snapshot: Dictionary, bundles: Array[Dictionary], extras: Dictiona
 
 func _active_snapshot(actor_id: String = "PLAYER_01") -> Dictionary:
 	var snapshot: Dictionary = _snapshot()
-	snapshot["turnIndex"] = snapshot["turnOrderActorIds"].find(actor_id)
+	snapshot["activeActorId"] = actor_id
+	for id: String in ["S_01", "S_03", "S_06", "S_07"]:
+		if id not in snapshot["actors"][0]["skillIds"]:
+			snapshot["actors"][0]["skillIds"].append(id)
 	return snapshot
 
 func _set_actor(snapshot: Dictionary, actor_id: String, changes: Dictionary) -> void:
@@ -184,18 +194,18 @@ func _observe_battle_ready(battle: Node) -> void:
 	_key(KEY_ENTER, true)
 	_key(KEY_ESCAPE)
 	_key(KEY_DOWN)
-	_check(battle.state.to_snapshot() == before and battle.executed_actions == 0 and battle.rolls.consumed_bundles == 0, "synthetic readiness inputs cannot resolve, return or spend rolls")
+	_check(battle.state.to_snapshot() == before and battle.executed_actions == 0 and battle.rolls.consumed_rolls == 0, "synthetic readiness inputs cannot resolve, return or spend rolls")
 
 func _geometry(battle: Node) -> void:
 	var bounds: Rect2 = Rect2(0, 0, 640, 360)
 	_check(battle.view.actors.size() == battle.state.actors.size(), "all original actor identities have native slot views")
 	_check(not battle.view.hint_label.text.is_empty(), "phase key hint displayed")
 	var before: Dictionary = battle.state.to_snapshot()
-	var consumed: int = battle.rolls.consumed_bundles
+	var consumed: int = battle.rolls.consumed_rolls
 	var nodes: Array[Node] = battle.view.get_children()
 	for index: int in range(3):
 		battle._refresh()
-	_check(before == battle.state.to_snapshot() and consumed == battle.rolls.consumed_bundles and nodes == battle.view.get_children(), "repeated presentation is read-only and reuses controls")
+	_check(before == battle.state.to_snapshot() and consumed == battle.rolls.consumed_rolls and nodes == battle.view.get_children(), "repeated presentation is read-only and reuses controls")
 	for id: String in battle.view.actors:
 		var visual: Node2D = battle.view.actors[id]
 		_check(visual.hp_text.text.contains("/") and not visual.hp_text.text.contains(".0"), "integral HP is drawn with actual atlas text " + id)
@@ -223,53 +233,55 @@ func _normal_entry() -> void:
 	_key(KEY_ENTER, true)
 	if not await _scene("FieldScene"):
 		return
-	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12, "currentSp": 3}]), "depleted persistent entry fixture before battle guard")
+	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12}]), "depleted persistent entry fixture before battle guard")
 	_party = _session.get_party_snapshot()
 	_key(KEY_ENTER)
 	if not await _scene("BattleScene"):
 		return
 	var battle: Node = current_scene
-	_check(battle.route_ready and battle.phase == Battle.Phase.COMMAND, "normal T07 route unlocks player command")
+	if not await _phase(battle, Battle.Phase.COMMAND, 11.0):
+		return
+	_check(battle.route_ready and battle.phase == Battle.Phase.COMMAND, "timeline reaches the ordinary player command")
 	_check(battle.entry.to_dictionary() == _router.get_battle_entry().to_dictionary(), "defensive actual router entry retained")
 	var ids: Array[String] = []
 	for actor: BattleActor in battle.state.actors:
 		ids.append(actor.id)
 	_check(ids == ["PLAYER_01", "PLAYER_02", "PLAYER_03", "MON_02_1"], "actual T07 party/enemy identity and original roster order")
-	_check(battle.state.get_actor("PLAYER_01").current_hp == 12 and battle.state.get_actor("PLAYER_01").current_sp == 3 and _session.get_party_snapshot() == _party, "depleted entry HP/SP retained without writeback")
+	_check(battle.state.get_actor("PLAYER_01").current_hp == 12 and _session.get_party_snapshot() == _party, "depleted entry HP retained without writeback")
 	_check(battle.enemy_timer.is_stopped() and battle.executed_actions == 0, "ready player has no premature enemy/action")
 	_check(InputMap.action_get_events("battle_select_previous")[0].physical_keycode == KEY_UP and InputMap.action_get_events("battle_select_next")[0].physical_keycode == KEY_DOWN, "two semantic Battle direction bindings")
 	_geometry(battle)
 
 func _attack_and_menu() -> void:
 	var snapshot: Dictionary = _active_snapshot()
-	# Add a second legal enemy only to this local state fixture.
-	var enemy: Dictionary = snapshot["actors"][3].duplicate(true)
-	enemy["id"] = "MON_02_2"
-	enemy["name"] = "Goblin B"
-	snapshot["actors"].append(enemy)
-	snapshot["turnOrderActorIds"].append(enemy["id"])
-	var battle: Node = await _fixture(snapshot, _bundles(20, 1, 1))
+	# Formation slots 4 and 6 face the party and are both legal default Attack targets.
+	for index: int in range(2, 5):
+		var enemy: Dictionary = snapshot["actors"][3].duplicate(true)
+		enemy["id"] = "MON_02_" + str(index)
+		enemy["name"] = "Goblin " + str(index)
+		snapshot["actors"].append(enemy)
+	var battle: Node = await _fixture(snapshot, _bundles(20, 1), {"ready_next":["MON_02_1"]})
 	if battle == null:
 		return
 	var before: Dictionary = battle.state.to_snapshot()
 	_key(KEY_UP)
-	_check(battle.command_index == 3, "command wrap to Escape")
+	_check(battle.command_index == 2 and battle.COMMANDS == ["Attack", "Battle Skill", "Wait"], "command wraps to Wait and Guard is absent")
 	_key(KEY_DOWN)
 	_key(KEY_ENTER, true)
 	_check(battle.phase == Battle.Phase.COMMAND and battle.state.to_snapshot() == before, "echo ignored at command")
 	_key(KEY_ENTER)
-	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.selectable_ids() == ["MON_02_1", "MON_02_2"], "Attack uses core original enemy target order")
+	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.selectable_ids() == ["MON_02_2", "MON_02_4"], "Attack uses core original enemy target order")
 	_key(KEY_UP)
-	_check(battle.target_index == 1 and battle.view.cursors["MON_02_2"].visible and battle.view.view_snapshot["selectedActorId"] == "MON_02_2", "target wraps and visible marker follows")
+	_check(battle.target_index == 1 and battle.view.cursors["MON_02_4"].visible and battle.view.view_snapshot["selectedActorId"] == "MON_02_4", "target wraps and visible marker follows")
 	_key(KEY_ESCAPE)
-	_check(battle.phase == Battle.Phase.COMMAND and battle.state.to_snapshot() == before and battle.rolls.consumed_bundles == 0, "target cancellation costs no SP/roll/turn")
+	_check(battle.phase == Battle.Phase.COMMAND and battle.state.to_snapshot() == before and battle.rolls.consumed_rolls == 0, "target cancellation costs no SP/roll/turn")
 	_key(KEY_ENTER)
 	_key(KEY_DOWN)
-	var expected: Dictionary = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_00"), ["MON_02_2"], BattleRolls.fixed([_bundle(1, 1)]))
+	var expected: Dictionary = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_00"), ["MON_02_4"], BattleRolls.fixed([1]), battle.effect_definitions, battle.party_resources, battle.timeline.elapsed_seconds)
 	var start: float = _time
 	_key(KEY_ENTER)
 	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 1 and battle.state.to_snapshot() == expected["state"].to_snapshot(), "Attack adopts exact executor state and advances once")
-	_check(battle.rolls.consumed_bundles == 1 and "CRIT -" in _floating_text(battle) and battle.view.last_feedback[0]["kind"] == "damage", "actual critical damage feedback and one bundle")
+	_check(battle.rolls.consumed_rolls == 1 and "CRIT -" in _floating_text(battle) and battle.view.last_feedback[0]["kind"] == "damage", "actual critical damage feedback and one critical roll")
 	var resolved: Dictionary = battle.state.to_snapshot()
 	for index: int in range(4):
 		_key(KEY_ENTER)
@@ -285,79 +297,58 @@ func _attack_and_menu() -> void:
 
 func _skills() -> void:
 	var snapshot: Dictionary = _active_snapshot()
-	var battle: Node = await _fixture(snapshot, _bundles())
+	var battle: Node = await _fixture(snapshot, _bundles(), {"ally_sp": 0})
 	var before: Dictionary = battle.state.to_snapshot()
-	_skill_select(battle, "S_03")
-	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.diagnostic.is_empty(), "Poison Sting now enabled through ordinary menu/target path")
-	_key(KEY_ESCAPE)
-	for option: Dictionary in battle.skill_options():
-		if option["id"] in ["S_03", "S_06", "S_07"]:
-			_check(option["reason"].is_empty(), "effect skill capability enabled " + option["id"])
-	_check(battle.skill_options()[0]["id"] == "S_00" and battle.skill_options()[1]["id"] == "S_01" and battle.skill_options()[-1]["text"] == "Back", "source S_00 treatment, original order, Back row")
-	_skill_select(battle, "S_04")
-	_check("Not enough SP" in battle.diagnostic and battle.phase == Battle.Phase.SKILL_SELECT, "insufficient SP disabled")
-	_check(battle.state.to_snapshot() == before and battle.rolls.consumed_bundles == 0, "unavailable selections leave state and rolls unchanged")
+	_skill_select(battle, "S_01")
+	_check("Not enough party SP" in battle.diagnostic and battle.phase == Battle.Phase.SKILL_SELECT, "unaffordable battle skill is disabled")
+	_check(battle.state.to_snapshot() == before and battle.rolls.consumed_rolls == 0 and battle.party_resources.allies.sp == 0,
+		"unavailable selection does not mutate state, rolls, or SP")
 	_skill_select(battle, "")
-	_check(battle.phase == Battle.Phase.COMMAND, "Back row returns to command")
+	_check(battle.phase == Battle.Phase.COMMAND, "Back returns to command")
 	_key(KEY_UP)
 	_key(KEY_ENTER)
 	_key(KEY_ESCAPE)
-	_check(battle.phase == Battle.Phase.COMMAND, "command Attack target cancellation origin")
-	_key(KEY_DOWN)
-	_key(KEY_ENTER)
-	_key(KEY_ESCAPE)
-	_check(battle.phase == Battle.Phase.COMMAND and battle.state.to_snapshot() == before, "skill cancel returns without leaving Battle")
-
-	snapshot = _active_snapshot()
-	battle = await _fixture(snapshot, _bundles())
-	var guard_break: Dictionary = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_01"), ["MON_02_1"], BattleRolls.fixed([_bundle()]))
+	_check(battle.phase == Battle.Phase.COMMAND and battle.state.to_snapshot() == before, "Attack cancel returns to original command")
+	battle.party_resources.allies.sp = 10
 	_skill_select(battle, "S_01")
+	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.selectable_ids() == ["MON_02_1"], "funded Guard Break targets the enemy")
 	_key(KEY_ENTER)
-	_check(battle.state.to_snapshot() == guard_break["state"].to_snapshot() and battle.state.get_actor("PLAYER_01").current_sp == 1, "supported Guard Break single-target exact result/SP/turn")
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 1 and battle.rolls.consumed_rolls == 1
+		and battle.party_resources.allies.sp == 1 and battle.party_resources.remaining("PLAYER_01", "S_01", battle.timeline.elapsed_seconds) == 4.0,
+		"one Guard Break spends ten, then earns the Supporter point")
+
 	snapshot = _active_snapshot("PLAYER_02")
+	_set_actor(snapshot, "PLAYER_02", {"currentHp": 20})
 	battle = await _fixture(snapshot, _bundles())
 	_skill_select(battle, "S_02")
 	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.selectable_ids() == ["PLAYER_01", "PLAYER_02", "PLAYER_03"], "Heal targets living allies in party order")
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
+	for index: int in range(3):
+		_key(KEY_DOWN)
 	_check(battle.target_index == 0, "ally target wraparound")
 	_key(KEY_ESCAPE)
-	_check(battle.phase == Battle.Phase.SKILL_SELECT, "Heal target cancellation restores Skill menu")
+	_check(battle.phase == Battle.Phase.SKILL_SELECT, "Heal target cancellation restores skill menu")
 	_skill_select(battle, "S_02")
 	_key(KEY_ENTER)
-	_check(battle.state.get_actor("PLAYER_01").current_hp == 36 and battle.state.get_actor("PLAYER_02").current_sp == 11 and battle.feedbacks[0]["value"] == 24 and battle.view.last_feedback[0]["kind"] == "heal" and _floating_text(battle).begins_with("+"), "capped ally heal, actual recovery, one SP charge")
-	snapshot = _active_snapshot("PLAYER_02")
-	_set_actor(snapshot, "PLAYER_02", {"currentHp": 20})
-	battle = await _fixture(snapshot, _bundles())
-	_skill_select(battle, "S_02")
-	_key(KEY_DOWN)
-	_key(KEY_ENTER)
-	_check(battle.state.get_actor("PLAYER_02").current_hp == 30 and battle.state.get_actor("PLAYER_02").current_sp == 11, "self chosen through ordinary ally-one Heal preserves cost")
-
+	_check(battle.state.get_actor("PLAYER_01").current_hp == 36 and battle.party_resources.allies.sp == 28
+		and battle.feedbacks[0]["value"] == 24 and _floating_text(battle).begins_with("+"), "heal caps at missing HP and gives one Healer reward")
 	battle = await _fixture(snapshot, _bundles(), {"self_heal": true})
 	_skill_select(battle, "S_02")
-	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.rolls.consumed_bundles == 1 and battle.state.get_actor("PLAYER_02").current_hp == 30, "supported isolated self-target uses core immediate target")
-
-	snapshot = _active_snapshot("PLAYER_02")
-	_set_actor(snapshot, "PLAYER_02", {"currentHp": 20})
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.rolls.consumed_rolls == 0
+		and battle.state.get_actor("PLAYER_02").current_hp == 30, "self-target Heal resolves immediately without a roll")
 	_set_actor(snapshot, "PLAYER_03", {"currentHp": 0})
 	battle = await _fixture(snapshot, _bundles())
-	var expected: Dictionary = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_05"), ["PLAYER_01", "PLAYER_02"], BattleRolls.fixed(_bundles()))
 	_skill_select(battle, "S_05")
-	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.state.to_snapshot() == expected["state"].to_snapshot() and battle.rolls.consumed_bundles == 2 and battle.executed_actions == 1, "Group Heal immediate complete living list; dead skipped; one turn/cost")
-	_check(battle.feedbacks.size() == 2 and battle.recent_messages == expected["messages"] and battle.view.actors["PLAYER_03"].defeated and is_equal_approx(battle.view.actors["PLAYER_03"].modulate.a, 0.45), "multiple heal messages ordered and defeated roster retained")
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.rolls.consumed_rolls == 0 and battle.executed_actions == 1
+		and battle.feedbacks.size() == 2 and battle.view.actors["PLAYER_03"].defeated, "group Heal resolves in roster order and skips defeated actors")
 
 	snapshot = _active_snapshot()
-	_set_actor(snapshot, "PLAYER_01", {"currentSp": 8})
 	var enemy: Dictionary = snapshot["actors"][3].duplicate(true)
 	enemy["id"] = "MON_02_2"
 	snapshot["actors"].append(enemy)
-	snapshot["turnOrderActorIds"].append(enemy["id"])
 	battle = await _fixture(snapshot, _bundles())
-	expected = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_04"), ["MON_02_1", "MON_02_2"], BattleRolls.fixed(_bundles()))
 	_skill_select(battle, "S_04")
-	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.state.to_snapshot() == expected["state"].to_snapshot() and battle.rolls.consumed_bundles == 2 and battle.state.get_actor("PLAYER_01").current_sp == 4, "Sweep immediate ordered full group, one cost and executor turn")
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle._view_event["action"]["targetIds"] == ["MON_02_1", "MON_02_2"]
+		and battle.executed_actions == 1, "Sweep resolves both targets in order as one action")
 
 	battle = await _fixture(_active_snapshot(), _bundles())
 	_key(KEY_ENTER)
@@ -366,64 +357,36 @@ func _skills() -> void:
 	battle.state = battle.state.update_actor(actor)
 	before = battle.state.to_snapshot()
 	_key(KEY_ENTER)
-	_check(battle.phase == Battle.Phase.COMMAND and "no longer valid" in battle.diagnostic and battle.state.to_snapshot() == before and battle.rolls.consumed_bundles == 0, "dead selected target revalidated without manufactured success")
-
+	_check(battle.phase == Battle.Phase.COMMAND and "no longer valid" in battle.diagnostic
+		and battle.state.to_snapshot() == before and battle.rolls.consumed_rolls == 0, "selected target is revalidated on confirm")
 	battle = await _fixture(_active_snapshot(), [])
 	_key(KEY_ENTER)
 	before = battle.state.to_snapshot()
 	_key(KEY_ENTER)
-	_check(battle.phase == Battle.Phase.COMMAND and "insufficient_rolls" in battle.diagnostic and battle.state.to_snapshot() == before and battle.executed_actions == 0, "executor failure recovers command without mutation")
+	_check(battle.phase == Battle.Phase.COMMAND and "insufficient_critical_rolls" in battle.diagnostic
+		and battle.state.to_snapshot() == before and battle.executed_actions == 0, "rejected critical roll restores command without a commit")
 
-func _guard_and_enemies() -> void:
-	var snapshot: Dictionary = _active_snapshot()
-	var battle: Node = await _fixture(snapshot, _bundles())
-	var expected: Dictionary = BattleActionExecutor.execute_guard(battle.state)
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
+
+func _wait_and_enemy() -> void:
+	var battle: Node = await _fixture(_active_snapshot(), _bundles(), {"ready_next": ["MON_02_1"]})
+	var before: float = battle.timeline.elapsed_seconds
+	_key(KEY_UP)
 	_key(KEY_ENTER)
-	_check(battle.state.to_snapshot() == expected["state"].to_snapshot() and battle.state.get_actor("PLAYER_01").is_guarding and battle.rolls.consumed_bundles == 0 and "guarding" in "\n".join(battle.view.view_snapshot["messages"]), "Guard uses core once, read-only feedback, no rolls")
-	if not await _phase(battle, Battle.Phase.ENEMY_WAIT):
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 1
+		and "waits." in "\n".join(battle.recent_messages) and battle.rolls.consumed_rolls == 0
+		and battle.timeline.elapsed_seconds == before, "Wait commits the current turn without a critical draw or clock advance")
+	if not await _phase(battle, Battle.Phase.ENEMY_WAIT, 4.0):
 		return
-	var before: Dictionary = battle.state.to_snapshot()
-	var waiting_start: float = _time
-	for index: int in range(3):
-		_key(KEY_ENTER)
-	_check(battle.state.to_snapshot() == before and battle.executed_actions == 1, "enemy wait ignores repeated confirm")
-	await _seconds(0.12)
-	_check(battle.phase == Battle.Phase.ENEMY_WAIT, "native 300 ms enemy interval not early")
-	expected = BattleActionExecutor.execute_skill(battle.state, _session.get_registry().get_skill("S_00"), ["PLAYER_01"], BattleRolls.fixed([_bundle()]))
-	if await _phase(battle, Battle.Phase.ACTION_FEEDBACK):
-		_check(_time - waiting_start >= 0.25 and battle.executed_actions == 2 and battle.state.to_snapshot() == expected["state"].to_snapshot(), "one native enemy S_00 to first living opponent, exact executor state")
-		_check("GUARD" in _floating_text(battle) and not battle.state.get_actor("PLAYER_01").is_guarding, "guard hit feedback and guard consumed by core")
-		await _seconds(0.2)
-		_check(battle.executed_actions == 2, "one enemy callback cannot duplicate during feedback")
-	if await _phase(battle, Battle.Phase.COMMAND):
-		_check(battle.state.get_active_actor().id == "PLAYER_02", "enemy completes turn exactly once")
+	_check(battle.state.get_active_actor().id == "MON_02_1" and battle.enemy_timer.timeout.get_connections().size() == 1, "enemy gets exactly one timer after the timeline crossing")
+	if await _phase(battle, Battle.Phase.ACTION_FEEDBACK, 4.0):
+		_check(battle.executed_actions == 2 and battle.party_resources.enemies.sp == 5 and battle.rolls.consumed_rolls == 1,
+			"enemy Attack uses the common critical provider and awards its own SP")
 
-	battle = await _fixture(_active_snapshot(), _bundles(20, 100))
-	_key(KEY_ENTER)
-	_key(KEY_ENTER)
-	_check("MISS" in _floating_text(battle) and battle.state.get_actor("MON_02_1").current_hp == 26, "miss feedback without damage")
-
-	snapshot = _active_snapshot("MON_02_1")
-	var enemy: Dictionary = snapshot["actors"][3].duplicate(true)
-	enemy["id"] = "MON_02_2"
-	snapshot["actors"].append(enemy)
-	snapshot["turnOrderActorIds"].insert(snapshot["turnIndex"] + 1, enemy["id"])
-	_set_actor(snapshot, "PLAYER_01", {"currentHp": 0})
-	battle = await _fixture(snapshot, _bundles())
-	_check(battle.phase == Battle.Phase.ENEMY_WAIT, "enemy initial active starts one wait")
-	if await _phase(battle, Battle.Phase.ACTION_FEEDBACK):
-		_check(battle.state.get_actor("PLAYER_02").current_hp < 30 and battle.state.get_actor("PLAYER_01").current_hp == 0 and battle.executed_actions == 1, "enemy first living party target skips defeated original first actor")
-	if await _phase(battle, Battle.Phase.ENEMY_WAIT):
-		_check(battle.state.get_active_actor().id == "MON_02_2" and battle.enemy_timer.timeout.get_connections().size() == 1, "consecutive enemy individually schedules next 300 ms")
-	if await _phase(battle, Battle.Phase.ACTION_FEEDBACK):
-		_check(battle.executed_actions == 2 and battle.rolls.consumed_bundles == 2, "bounded two consecutive enemy actions")
 
 func _bounded_log() -> void:
 	var battle: Node = await _fixture(_active_snapshot(), _bundles())
 	for action: int in range(6):
-		if not await _phase(battle, Battle.Phase.COMMAND, 2.5):
+		if not await _phase(battle, Battle.Phase.COMMAND, 12.0):
 			return
 		_key(KEY_DOWN)
 		_key(KEY_DOWN)
@@ -435,7 +398,7 @@ func _bounded_log() -> void:
 	_check(battle.state.messages.size() >= 6 and battle.recent_messages == expected and battle.recent_messages.size() == 5 and battle.view.view_snapshot["messages"] == expected, "native battle sequence retains ordered last five log messages")
 
 func _results_and_lifecycle() -> void:
-	var snapshot: Dictionary = _active_snapshot()
+	var snapshot: Dictionary = _active_snapshot("MON_02_1")
 	_set_actor(snapshot, "PLAYER_01", {"currentHp": 0})
 	var battle: Node = await _fixture(snapshot, _bundles())
 	_check(battle.state.get_active_actor().id == "MON_02_1" and battle.phase == Battle.Phase.ENEMY_WAIT and battle.state.actors[0].current_hp == 0, "initial defeated current actor explicitly skipped without reordering/reset")
@@ -523,9 +486,9 @@ func _results_and_lifecycle() -> void:
 	before = battle.state.to_snapshot()
 	_key(KEY_ENTER)
 	_check(battle.phase == Battle.Phase.COMMAND and "Missing definition" in battle.diagnostic and battle.state.to_snapshot() == before, "missing player skill definition safe recoverable diagnostic")
-	battle = await _fixture(_active_snapshot("MON_02_1"), _bundles(), {"missing_skill": "S_00"})
+	battle = await _fixture(_active_snapshot("MON_02_1"), _bundles(), {"missing_skill": "S_00", "ready_next": ["PLAYER_01"]})
 	if await _phase(battle, Battle.Phase.ACTION_FEEDBACK):
-		_check(battle.executed_actions == 1 and battle.enemy_timer.is_stopped() and "no available action" in battle.diagnostic, "legitimate missing fallback completes one bounded no-plan turn")
+		_check(battle.executed_actions == 1 and battle.enemy_timer.is_stopped() and "waits." in "\n".join(battle.recent_messages), "legitimate missing fallback completes one bounded no-plan turn")
 		if await _phase(battle, Battle.Phase.COMMAND):
 			_key(KEY_ESCAPE)
 			await _scene("FieldScene")
@@ -562,7 +525,7 @@ func _run() -> void:
 	await _normal_entry()
 	await _attack_and_menu()
 	await _skills()
-	await _guard_and_enemies()
+	await _wait_and_enemy()
 	await _bounded_log()
 	await _results_and_lifecycle()
 	await _resources()

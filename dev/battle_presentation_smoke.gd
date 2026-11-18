@@ -68,15 +68,13 @@ func _many_snapshot(count: int) -> Dictionary:
 	var party: Dictionary = source["actors"][0]
 	var enemy: Dictionary = source["actors"][-1]
 	var actors: Array[Dictionary] = []
-	var order: Array[String] = []
 	for side: int in range(2):
 		for index: int in range(count):
 			var actor: Dictionary = (party if side == 0 else enemy).duplicate(true)
 			actor["id"] = ("P_" if side == 0 else "E_") + str(index)
 			actor["currentHp"] = 0 if index == count - 1 and count > 1 else actor["stats"]["maxHp"]
 			actors.append(actor)
-			order.append(actor["id"])
-	return {"actors": actors, "turnOrderActorIds": order, "turnIndex": 0, "messages": []}
+	return {"actors": actors, "activeActorId": "P_0", "messages": []}
 
 func _slots() -> void:
 	var positions: Array[Vector2] = [Vector2(0, 120), Vector2(120, 120), Vector2(0, 240), Vector2(120, 240), Vector2(0, 0), Vector2(120, 0)]
@@ -100,7 +98,7 @@ func _slots() -> void:
 		var nodes: Array[Node] = battle.view.world.get_children()
 		for refresh: int in range(5):
 			battle._refresh()
-		_check(before == battle.state.to_snapshot() and nodes == battle.view.world.get_children() and battle.rolls.consumed_bundles == 0 and battle.ai_rolls.consumed == 0, "refresh retains slots/core/RNG and reuses nodes")
+		_check(before == battle.state.to_snapshot() and nodes == battle.view.world.get_children() and battle.rolls.consumed_rolls == 0 and battle.ai_rolls.consumed == 0, "refresh retains slots/core/RNG and reuses nodes")
 	var overflow: Node = await _fixture(_many_snapshot(7), _bundles())
 	_check(overflow.state.actors.size() == 14 and overflow.view.actors.size() == 14 and "capacity exceeded" in overflow.view.diagnostic_label.text, "beyond capacity diagnosed without gameplay truncation")
 	_check(not overflow.view.actors["P_6"].visible and overflow.view.view_snapshot["actors"].has("P_6"), "unplaceable source actor explicit diagnostic snapshot")
@@ -112,16 +110,18 @@ func _menus() -> void:
 	# All six live to expose source menu geometry at every party slot.
 	for actor: Dictionary in six["actors"]:
 		actor["currentHp"] = actor["stats"]["maxHp"]
-	var expected_command: Array[Vector2] = [Vector2(292, 140), Vector2(412, 140), Vector2(292, 254), Vector2(412, 254), Vector2(292, 20), Vector2(412, 20)]
+		if actor["kind"] == "player":
+			actor["skillIds"] = ["S_00", "S_01", "S_02", "S_03", "S_04", "S_05", "S_06", "S_07"]
+	var expected_command: Array[Vector2] = [Vector2(292, 140), Vector2(412, 140), Vector2(292, 260), Vector2(412, 260), Vector2(292, 20), Vector2(412, 20)]
 	for index: int in range(6):
-		six["turnIndex"] = index
+		six["activeActorId"] = "P_" + str(index)
 		var battle: Node = await _fixture(six, _bundles())
-		_check(battle.view.command_panel.position == expected_command[index] and battle.view.command_panel.size == Vector2(104, 100), "source command helpers at party slot " + str(index))
+		_check(battle.view.command_panel.position == expected_command[index] and battle.view.command_panel.size == Vector2(104, 78), "source command helpers at party slot " + str(index))
 		_key(KEY_DOWN)
 		_key(KEY_ENTER)
 		_check(battle.view.skill_panel.visible and battle.view.skill_panel.size == Vector2(160, 210) and battle.view.skill_rows.size() == 9, "full nine Hero rows no scrolling")
 		_check(battle.view.skill_panel.position.x == expected_command[index].x - 164 and battle.view.skill_panel.position.y == minf(expected_command[index].y, 144), "source attached skill clamp " + str(index))
-		_check(battle.view.skill_rows[0].text == "SP 8/8" and battle.view.skill_rows[-1].text == "  BACK", "SP header/original skills/Back")
+		_check(battle.view.skill_rows[0].text == "PARTY SP 30/30" and battle.view.skill_rows[-1].text == "  BACK", "SP header/original skills/Back")
 		for row: Node2D in battle.view.skill_rows:
 			_check(row.text_width <= 148 and row.position == row.position.round(), "atlas row fits exact panel/static pixels")
 		_check(battle.view.command_markers[1].visible and battle.view.skill_markers[1].visible and not "?" in battle.view.menu_rows[1].text, "separate selection marker reserves source prefix without unknown glyph")
@@ -136,8 +136,8 @@ func _menus() -> void:
 
 func _effects_and_feedback() -> void:
 	var snapshot: Dictionary = _active_snapshot()
-	_set_actor(snapshot, "PLAYER_01", {"currentHp": 12.5, "currentSp": 0})
-	var battle: Node = await _fixture(snapshot, _bundles(30, 1, 1))
+	_set_actor(snapshot, "PLAYER_01", {"currentHp": 12.5})
+	var battle: Node = await _fixture(snapshot, _bundles(30, 1), {"ally_sp": 0})
 	_check(battle.view.actors["PLAYER_01"].hp_text.text == "12.5/36" and is_equal_approx(battle.view.actors["PLAYER_01"].ratio, 12.5 / 36.0), "fractional HP truthful without state rounding")
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
@@ -146,7 +146,7 @@ func _effects_and_feedback() -> void:
 		for row: Node2D in battle.view.skill_rows:
 			_check(row.text_width <= 148, "NO SP source long line compact fit")
 		_key(KEY_DOWN)
-	_check("Not enough SP" in battle.view.hint_label.text or battle.skill_index == 0, "full unavailable reason remains inspectable")
+	_check("Not enough party SP" in battle.view.hint_label.text or battle.skill_index == 0, "full unavailable reason remains inspectable")
 	battle.skill_index = 1
 	battle._refresh()
 	await _capture("hero_no_sp")
@@ -171,12 +171,13 @@ func _effects_and_feedback() -> void:
 		battle._refresh()
 	_check(before == battle.state.to_snapshot() and emitted == battle.view.emitted_count and battle.view.impact_count == 1, "redraw cannot replay feedback or effects/RNG")
 	await _seconds(0.22)
-	_check(battle.view.camera.zoom.is_equal_approx(Vector2.ONE) and battle.view.camera.offset == Vector2.ZERO and battle.phase == Battle.Phase.ACTION_FEEDBACK, "neutral by 210ms independent 800ms gate")
+	_check(battle.view.camera.zoom.is_equal_approx(Vector2.ONE) and battle.view.camera.offset == Vector2.ZERO and battle.phase == Battle.Phase.ACTION_FEEDBACK, "camera neutral after impact while feedback still plays")
+	await _capture("critical_feedback")
 	await _seconds(0.56)
-	_check(battle.phase != Battle.Phase.ACTION_FEEDBACK and not battle.view.float_nodes.is_empty(), "next turn at 800ms while 1100ms visual remains")
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and not battle.view.float_nodes.is_empty(), "presentation holds the timeline through the damage float")
 	await _seconds(0.31)
 	# An enemy may have started new feedback; only the previous node must be gone.
-	_check(not is_instance_valid(first_float), "previous visual cleaned by 1100ms while newer feedback is allowed")
+	_check(not is_instance_valid(first_float), "damage float cleaned and timeline ready to resume")
 
 	battle = await _fixture(_active_snapshot(), _bundles())
 	var actor: BattleActor = battle.state.get_actor("PLAYER_01")
@@ -200,23 +201,21 @@ func _effects_and_feedback() -> void:
 	_check(visual.icons == icon_nodes and visual.visible_effects.is_empty() and not visual.icons[0].visible, "effect removal reuses slots")
 
 	# Scene-local view fixture, with copied live state and explicit event metadata.
-	var event: Dictionary = {"id": 100, "token": battle.entry.entry_token, "generation": battle.entry.session_generation, "previousTurnIndex": 3, "nextTurnIndex": 0, "inProgress": true, "actionKind": "", "cursorTargets": ["MON_02_1"],
-		"feedbacks": [{"kind": "damage", "targetActorId": "PLAYER_01", "value": 2}, {"kind": "heal", "targetActorId": "PLAYER_01", "value": 3}, {"kind": "miss", "targetActorId": "MON_02_1"}, {"kind": "guard", "targetActorId": "PLAYER_01"}, {"kind": "no_effect", "targetActorId": "PLAYER_01"}]}
+	var event: Dictionary = {"id": 100, "token": battle.entry.entry_token, "generation": battle.entry.session_generation, "actionKind": "", "cursorTargets": ["MON_02_1"],
+		"feedbacks": [{"kind": "damage", "targetActorId": "PLAYER_01", "value": 2}, {"kind": "heal", "targetActorId": "PLAYER_01", "value": 3}, {"kind": "immune", "targetActorId": "MON_02_1"}, {"kind": "damage", "targetActorId": "PLAYER_01", "value": 4, "isCritical": true}, {"kind": "no_effect", "targetActorId": "PLAYER_01"}]}
 	before = battle.state.to_snapshot()
 	battle.view.render(battle.state, "ACTION_FEEDBACK", empty_rows, 0, "", empty_rows, empty_messages, "", "Presentation fixture", definitions, event)
 	_check(battle.view.last_feedback.size() == 4 and battle.view.last_feedback[0]["origin"] == Vector2(460, 120) and battle.view.last_feedback[1]["origin"] == Vector2(460, 102) and battle.view.last_feedback[3]["origin"] == Vector2(460, 84), "per-actor feedback stack/no-effect ignored")
-	_check(battle.view.last_feedback[1]["text"] == "+3" and battle.view.last_feedback[1]["color"] == Color("#55d982") and battle.view.last_feedback[2]["text"] == "MISS" and battle.view.last_feedback[3]["text"] == "GUARD", "heal/miss/guard exact source text/colors")
-	_check(battle.view.turn_number == 2 and battle.view.impact_count == 0 and battle.view.view_snapshot["cursorIds"] == ["MON_02_1"], "wrap display only once and periodic-only no impact/no inferred poison cursors")
+	_check(battle.view.last_feedback[1]["text"] == "+3" and battle.view.last_feedback[1]["color"] == Color("#55d982") and battle.view.last_feedback[2]["text"] == "IMMUNE" and battle.view.last_feedback[3]["text"] == "CRIT -4", "heal, immunity, and individual critical text/colors")
+	_check(battle.view.turn_number == 0 and battle.view.impact_count == 0 and battle.view.view_snapshot["cursorIds"] == ["MON_02_1"], "presentation alone cannot advance the turn counter or create impact")
 	emitted = battle.view.emitted_count
 	battle.view.render(battle.state, "ACTION_FEEDBACK", empty_rows, 0, "", empty_rows, empty_messages, "", "Presentation fixture", definitions, event)
-	_check(battle.view.emitted_count == emitted and battle.view.turn_number == 2 and before == battle.state.to_snapshot(), "same event read-only/idempotent")
-	await _capture("stacked_poison_heal_miss_guard_fixture")
+	_check(battle.view.emitted_count == emitted and battle.view.turn_number == 0 and before == battle.state.to_snapshot(), "same event read-only/idempotent")
+	await _capture("stacked_damage_heal_and_immunity")
 	var concurrent: Dictionary = event.duplicate(true)
 	concurrent["id"] = 101
-	concurrent["previousTurnIndex"] = 0
-	concurrent["nextTurnIndex"] = 1
 	battle.view.render(battle.state, "ACTION_FEEDBACK", empty_rows, 0, "", empty_rows, empty_messages, "", "", definitions, concurrent)
-	_check(battle.view.float_nodes.size() == 8 and battle.view.turn_number == 2 and battle.state.to_snapshot() == before, "two live events coexist without advancing core/round")
+	_check(battle.view.float_nodes.size() == 8 and battle.view.turn_number == 0 and battle.state.to_snapshot() == before, "two live events coexist without advancing core/round")
 	emitted = battle.view.emitted_count
 	await _seconds(1.15)
 	_check(battle.view.float_nodes.is_empty() and battle.view.float_tweens.is_empty(), "1100ms temporary visuals cleaned completely")
@@ -267,7 +266,7 @@ func _targets_results() -> void:
 	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.view.last_feedback.is_empty() and battle.view.impact_count == 0 and battle.view.actors["PLAYER_01"].effect_ids == ["attack_up"], "self Focus visible effect no invented feedback/impact")
 	await _capture("focus_effect")
 
-	# Additional actual executions for rendered poison/debuff/miss/Guard evidence.
+	# Actual poison, debuff, protection, and Wait playback.
 	battle = await _fixture(_active_snapshot(), _bundles())
 	_skill_select(battle, "S_03")
 	_key(KEY_ENTER)
@@ -278,20 +277,20 @@ func _targets_results() -> void:
 	_key(KEY_ENTER)
 	_check("defense_down" in battle.view.actors["MON_02_1"].effect_ids and battle.view.impact_count == 0, "executed debuff icon without impact")
 	await _capture("defense_down")
-	battle = await _fixture(_active_snapshot(), _bundles(30, 100, 100))
-	_key(KEY_ENTER)
-	_key(KEY_ENTER)
-	_check(battle.view.last_feedback[0]["text"] == "MISS" and battle.view.impact_count == 1, "executed miss still triggers source damage impact")
-	await _capture("executed_miss")
 	battle = await _fixture(_active_snapshot(), _bundles())
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
+	var guarded_target: BattleActor = battle.state.get_actor("MON_02_1")
+	guarded_target = BattleEffects.apply(guarded_target, battle.effect_definitions["protection"], guarded_target.id)["actor"]
+	battle.state = battle.state.update_actor(guarded_target)
+	_skill_select(battle, "S_07")
 	_key(KEY_ENTER)
-	_check(battle.state.get_actor("PLAYER_01").is_guarding and battle.view.last_feedback.is_empty() and battle.view.impact_count == 0, "Guard state without invented feedback/impact")
-	await _phase(battle, Battle.Phase.ENEMY_WAIT)
-	await _phase(battle, Battle.Phase.ACTION_FEEDBACK)
-	_check("GUARD" in _floating_text(battle), "actual mitigated hit emits source Guard feedback")
-	await _capture("guarded_hit")
+	_check(battle.view.last_feedback[0]["text"] == "DEBUFF BLOCKED" and battle.rolls.consumed_rolls == 0,
+		"protection blocks the debuff without a critical draw")
+	await _capture("blocked_debuff")
+	battle = await _fixture(_active_snapshot(), _bundles())
+	_key(KEY_UP)
+	_key(KEY_ENTER)
+	_check(battle.view.last_feedback.is_empty() and battle.view.impact_count == 0 and battle.COMMANDS == ["Attack", "Battle Skill", "Wait"],
+		"Wait has no invented feedback or Guard action")
 
 	var snapshot: Dictionary = _active_snapshot()
 	_set_actor(snapshot, "MON_02_1", {"kind": "boss", "battleSpriteKey": "battle_actor_boss_01", "currentHp": 1})
@@ -340,7 +339,7 @@ func _targets_results() -> void:
 	var view: Control = battle.view
 	party = _session.get_party_snapshot()
 	_key(KEY_ESCAPE)
-	_check(view.float_nodes.is_empty() and not view._visuals_enabled and _session.get_party_snapshot() == party, "accepted Escape cancels visuals without persistent HP/SP write")
+	_check(view.float_nodes.is_empty() and not view._visuals_enabled and _session.get_party_snapshot() == party, "accepted Escape cancels visuals without persistent HP write")
 	await _scene("FieldScene")
 	await _seconds(0.25)
 	_check(not is_instance_valid(view), "departed scene callbacks/nodes freed")
@@ -389,6 +388,7 @@ func _run() -> void:
 	_glyph_checks(battle.view)
 	_check("_glyph_checks" in completed_sections, "glyph assertions completed")
 	_check(battle.view.world.get_parent() == battle.view and battle.view.ui.get_parent() == battle.view.fixed_layer and battle.view.fixed_layer.layer == 10, "actual world/Camera2D and fixed CanvasLayer structure")
+	await _phase(battle, Battle.Phase.COMMAND, 11.0)
 	_check(not battle.get_node("EntryDiagnostic").visible and battle.view.view_snapshot["phase"] == "COMMAND", "encounter/phase/debug removed from normal player layout")
 	await _capture("command")
 	await _slots()

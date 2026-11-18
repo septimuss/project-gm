@@ -13,7 +13,7 @@ func _apply_effect(actor: BattleActor, id: String, source: String, now: float = 
 
 
 func _resolve_element(source: BattleActor, target: BattleActor, skill: Dictionary, now: float = 0.0) -> Dictionary:
-	return BattleResolver.resolve(source, target, skill, {}, 0, _element_defs, now)
+	return BattleResolver.resolve(source, target, skill, BattleRolls.fixed([100, 100]), _element_defs, now)
 
 
 func _effect(actor: BattleActor, id: String) -> Dictionary:
@@ -23,8 +23,54 @@ func _effect(actor: BattleActor, id: String) -> Dictionary:
 	return {}
 
 
+func _critical_reaction_rules() -> void:
+	var state: BattleState = BattleActorFactory.assemble(_fresh_party, _registry.get_encounter("ENC_001"), _registry)["state"]
+	var source: BattleActor = state.get_actor("PLAYER_03")
+	source.stats["atk"] = 23
+	source.stats["cri"] = 20
+	var target: BattleActor = state.get_actor("MON_02_1")
+	target.stats["maxHp"] = 100
+	target.stats["def"] = 0
+	target.stats["cri"] = 100
+	target.current_hp = 100
+	target.element = "water"
+	target.element_stacks = 1
+	state = state.update_actor(source).update_actor(target)
+	var skill: Dictionary = _registry.get_skill("S_00")
+	skill["power"] = 50
+	skill["appliedElement"] = "fire"
+	for direct_critical: bool in [true, false]:
+		var samples: Array[int] = [20, 21]
+		if not direct_critical:
+			samples.reverse()
+		var rolls: BattleRolls = BattleRolls.fixed(samples)
+		var result: Dictionary = BattleResolver.resolve(source, target, skill, rolls, _element_defs)
+		var damage: Array[Dictionary] = []
+		for feedback: Dictionary in result["feedbacks"]:
+			if feedback["kind"] == "damage":
+				damage.append(feedback)
+		_check(damage.size() == 2 and damage[0]["damageType"] == "physical" and damage[1]["damageType"] == "fire"
+			and damage[0]["value"] == (17 if direct_critical else 11) and damage[1]["value"] == (10 if direct_critical else 15)
+			and damage[0]["isCritical"] == direct_critical and damage[1]["isCritical"] != direct_critical
+			and result["damage"] == float(damage[0]["value"] + damage[1]["value"]) and rolls.consumed_rolls == 2,
+			"mixed direct and repulsion have separate critical outcomes from the applying actor")
+		var after: BattleState = state.update_actor(result["defenderAfter"])
+		var tick: Dictionary = BattleEffectClock.resolve_due(after, 1.0, _element_defs)
+		_check(tick["ok"] and tick["feedbacks"].size() == 1 and tick["feedbacks"][0]["value"] == 5.0
+			and not tick["feedbacks"][0]["isCritical"] and rolls.consumed_rolls == 2, "resulting Ignite tick stays ordinary and draws no critical roll")
+	var fixed: Dictionary = skill.duplicate(true)
+	fixed.merge({"damageType":"fixed", "fixedDamage":11}, true)
+	var rolls: BattleRolls = BattleRolls.fixed([20])
+	var result: Dictionary = BattleResolver.resolve(source, target, fixed, rolls, _element_defs)
+	var events: Array[Dictionary] = result["events"]
+	_check(events[0]["amount"] == 11.0 and not events[0]["isCritical"]
+		and events[2]["amount"] == 15.0 and events[2]["isCritical"] and rolls.consumed_rolls == 1,
+		"mixed fixed damage skips the roll and its immediate repulsion rolls")
+
+
 func _t04_rules() -> void:
 	_element_defs = BattleEffects.from_registry(_registry)
+	_critical_reaction_rules()
 	var state: BattleState = BattleActorFactory.assemble(_fresh_party, _registry.get_encounter("ENC_001"), _registry)["state"]
 	var caster: BattleActor = state.get_actor("PLAYER_03")
 	var target: BattleActor = state.get_actor("MON_02_1")
@@ -205,7 +251,7 @@ func _play_t04() -> void:
 	if not await _phase(battle, Battle.Phase.ACTION_FEEDBACK, 2.0):
 		return
 	_check(battle.state.get_result() == "victory" and battle.executed_actions == 0 and battle.turn_number == 0
-		and battle.party_resources.sp == 0 and is_equal_approx(battle.timeline.elapsed_seconds, 1.0)
+		and battle.party_resources.allies.sp == 0 and is_equal_approx(battle.timeline.elapsed_seconds, 1.0)
 		and battle.view.last_feedback[0]["text"] == "IGNITE -4", "lethal boundary tick gives no action or basic SP and uses normal feedback")
 	await _t04_capture("lethal_ignite")
 	if not await _phase(battle, Battle.Phase.RESULT):
@@ -268,7 +314,7 @@ func _run() -> void:
 	_registry = _session.get_registry()
 	for id: String in _registry.get_party_ids():
 		var definition: Dictionary = _registry.get_player(id)
-		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"])})
 	_t04_rules()
 	await _play_t04()
 	print("T04 element smoke: %d passed, %d failed; display=%s" % [_passed, _failed, DisplayServer.get_name()])

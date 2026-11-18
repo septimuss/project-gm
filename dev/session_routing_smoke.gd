@@ -44,14 +44,14 @@ func _pure_checks() -> void:
 	_check(not state.has_game(), "definitions alone do not create gameplay")
 	_check(state.start_new_game(), "explicit new game")
 	var full_party: Array[Dictionary] = [
-		{"playerId": "PLAYER_01", "currentHp": 36, "currentSp": 8},
-		{"playerId": "PLAYER_02", "currentHp": 30, "currentSp": 14},
-		{"playerId": "PLAYER_03", "currentHp": 44, "currentSp": 6},
+		{"playerId": "PLAYER_01", "currentHp": 36},
+		{"playerId": "PLAYER_02", "currentHp": 30},
+		{"playerId": "PLAYER_03", "currentHp": 44},
 	]
-	_check(state.get_party_snapshot() == full_party, "ordered full HP/SP as integers")
+	_check(state.get_party_snapshot() == full_party, "ordered full HP as integers")
 	for member: Dictionary in state.get_party_snapshot():
-		_check(typeof(member["currentHp"]) == TYPE_INT and typeof(member["currentSp"]) == TYPE_INT, "runtime values are integers")
-		_check(member.size() == 3, "party contains no Actors or status effects")
+		_check(typeof(member["currentHp"]) == TYPE_INT, "runtime values are integers")
+		_check(member.size() == 2, "party contains no Actors or status effects")
 	var initial_field: Dictionary = state.get_field_snapshot()
 	_check(initial_field["currentPanelId"] == "P_START" and not initial_field.has("selectedTargetPanelId"), "initial field location/selection")
 	for panel: Dictionary in registry.require_field("FIELD_001")["panels"]:
@@ -65,15 +65,15 @@ func _pure_checks() -> void:
 	_check(state.get_party_snapshot() == full_party and state.get_field_snapshot() == initial_field, "nested state snapshots are isolated")
 	var player_definition: Dictionary = registry.require_player("PLAYER_01")
 	player_definition["stats"]["maxHp"] = 999
-	_check(state.update_party([{"playerId": "PLAYER_01", "currentHp": 999, "currentSp": -10}]), "valid runtime values clamp")
-	_check(state.get_party_snapshot()[0] == {"playerId": "PLAYER_01", "currentHp": 36, "currentSp": 0}, "clamping uses unchanged maximum definitions")
+	_check(state.update_party([{"playerId": "PLAYER_01", "currentHp": 999}]), "valid runtime values clamp")
+	_check(state.get_party_snapshot()[0] == {"playerId": "PLAYER_01", "currentHp": 36}, "clamping uses unchanged maximum definitions")
 
 	var before: Dictionary = state.get_snapshot()
-	_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": 4, "currentSp": 1}, {"playerId": "PLAYER_99", "currentHp": 1, "currentSp": 1}]), before, state.get_snapshot(), "unknown batch player")
-	_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": 4, "currentSp": 1}, {"playerId": "PLAYER_01", "currentHp": 1, "currentSp": 1}]), before, state.get_snapshot(), "duplicate batch player")
+	_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": 4}, {"playerId": "PLAYER_99", "currentHp": 1}]), before, state.get_snapshot(), "unknown batch player")
+	_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": 4}, {"playerId": "PLAYER_01", "currentHp": 1}]), before, state.get_snapshot(), "duplicate batch player")
 	for invalid_value: Variant in [1.5, INF, NAN, "3", true, null]:
-		_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": invalid_value, "currentSp": 1}]), before, state.get_snapshot(), "invalid HP type/value " + str(invalid_value))
-	_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": 4}]), before, state.get_snapshot(), "missing SP")
+		_rejection(state.update_party([{"playerId": "PLAYER_01", "currentHp": invalid_value}]), before, state.get_snapshot(), "invalid HP type/value " + str(invalid_value))
+	_rejection(state.update_party([{"playerId": "PLAYER_01"}]), before, state.get_snapshot(), "missing HP")
 	_rejection(state.update_party("not an array"), before, state.get_snapshot(), "wrong batch root")
 	_rejection(state.enter_field("FIELD_999"), before, state.get_snapshot(), "unknown field")
 	_rejection(state.set_current_panel("FIELD_001", "P_MISSING"), before, state.get_snapshot(), "unknown panel")
@@ -130,7 +130,6 @@ func _pure_checks() -> void:
 	var losing_party: Array[Dictionary] = state.get_party_snapshot()
 	for member: Dictionary in losing_party:
 		member["currentHp"] = 0
-		member["currentSp"] = 0
 	before = state.get_snapshot()
 	_check(state.apply_battle_result(escape_entry, Exit.new("escape", escape_entry, losing_party)), "escape policy")
 	_check(state.get_party_snapshot() == before["party"] and state.get_field_snapshot() == before["fields"]["FIELD_001"], "escape ignores changed HP/SP and preserves complete field")
@@ -205,7 +204,7 @@ func _routing_checks() -> void:
 		_check(_router.is_busy(), "new-game route immediately locks")
 		_check(not _router.open_assets(), "concurrent route rejected")
 		_key(KEY_ENTER if cycle != 1 else KEY_KP_ENTER)
-		_check(not _session.update_party([{"playerId": "PLAYER_01", "currentHp": 1, "currentSp": 1}]), "pending route blocks persistent updates")
+		_check(not _session.update_party([{"playerId": "PLAYER_01", "currentHp": 1}]), "pending route blocks persistent updates")
 		_key(KEY_ENTER, false)
 		_key(KEY_KP_ENTER, false)
 		if not await _wait_scene("FieldScene"):
@@ -216,7 +215,7 @@ func _routing_checks() -> void:
 			await _pulse(arrow)
 			var expected: String = "field_select_previous" if arrow in [KEY_UP, KEY_LEFT] else "field_select_next"
 			_check(current_scene.get_node("SideUI/SelectionDiagnostic").text == "Last action:\n" + expected, "field action diagnostic " + str(arrow))
-		_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12, "currentSp": 3}]), "persistent fixture HP/SP")
+		_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12}]), "persistent HP fixture")
 		_check(_session.set_selected_target("FIELD_001", "P_BATTLE_04"), "persistent selection")
 		_check(_session.set_panel_reveal("FIELD_001", "P_BATTLE_02", "revealed") and _session.set_panel_cleared("FIELD_001", "P_BATTLE_02", true), "earlier progress fixture")
 		_key(KEY_B)

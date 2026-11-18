@@ -373,10 +373,8 @@ func _adopt_event(event: Dictionary) -> void:
 		var color: Color = Color("#c9ced6")
 		var value: String = Layout.number(float(feedback.get("value", 0)))
 		match kind:
-			"damage", "critical":
-				text = ("CRIT -" if feedback.get("isCritical", false) or kind == "critical" else "-") + value
-				if kind == "critical" and not feedback.has("value"):
-					text = "CRIT"
+			"damage":
+				text = ("CRIT -" if feedback.get("isCritical", false) else "-") + value
 				var resistance: String = feedback.get("resistance", "")
 				if resistance in ["weak", "resist"]:
 					text = resistance.to_upper() + " " + text
@@ -386,9 +384,7 @@ func _adopt_event(event: Dictionary) -> void:
 			"heal":
 				text = "+" + value
 				color = Color("#55d982")
-			"miss": text = "MISS"
 			"immune": text = "IMMUNE"
-			"guard": text = "GUARD"
 			"element": text = "%s X%s" % [str(feedback["element"]).to_upper(), value]
 			"reaction": text = str(feedback["element"]).to_upper() + " REPULSION"
 			"status": text = str(feedback["label"]).to_upper()

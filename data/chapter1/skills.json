@@ -15,9 +15,8 @@
     "name": "Guard Break",
     "damageType": "fire",
     "targetRow": "rear_preferred",
-    "partySpCost": 10,
     "effectKind": "damage",
-    "spCost": 2,
+    "spCost": 10,
     "target": "enemy_one",
     "power": 130,
     "effectKey": "guard_break"

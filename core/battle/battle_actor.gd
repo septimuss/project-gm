@@ -4,7 +4,7 @@ extends RefCounted
 const ElementConfig = preload("res://data/battle_element_config.gd")
 const TimelineConfig = preload("res://data/battle_timeline_config.gd")
 const ResourceConfig = preload("res://data/battle_resource_config.gd")
-const STAT_KEYS: PackedStringArray = ["maxHp", "maxSp", "str", "vit", "dex", "int", "atk", "def", "cri"]
+const STAT_KEYS: PackedStringArray = ["maxHp", "atk", "def", "cri"]
 var id: String = ""
 var kind: String = ""
 var name: String = ""
@@ -12,10 +12,8 @@ var level: int = 1
 var stats: Dictionary = {}
 var speed: float = TimelineConfig.DEFAULT_SPEED
 var current_hp: float = 0.0
-var current_sp: int = 0
 var sp_role: String = ""
 var damage_profile: Dictionary = {}
-var is_guarding: bool = false
 var element: String = ""
 var element_stacks: int = 0
 var active_effects: Array[Dictionary] = []
@@ -29,6 +27,16 @@ var has_battle_sprite_key: bool = false
 
 static func integral(value: Variant) -> bool:
 	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and float(value) == floorf(float(value))
+
+static func stat_error(values: Dictionary) -> String:
+	for key: Variant in values:
+		if key not in STAT_KEYS:
+			return "invalid_actor_stat:" + str(key)
+	for key: String in STAT_KEYS:
+		var value: Variant = values.get(key)
+		if not integral(value) or float(value) < (1.0 if key == "maxHp" else 0.0) or (key == "cri" and float(value) > 100.0):
+			return "invalid_actor_stat:" + key
+	return ""
 
 static func from_snapshot(snapshot: Dictionary) -> Dictionary:
 	if typeof(snapshot.get("activeEffects", [])) != TYPE_ARRAY:
@@ -45,14 +53,13 @@ static func from_snapshot(snapshot: Dictionary) -> Dictionary:
 		return {"ok": false, "error": "invalid_actor_level"}
 	if typeof(snapshot.get("stats")) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "invalid_actor_stats"}
-	for key: String in STAT_KEYS:
-		if not integral(snapshot["stats"].get(key)) or int(snapshot["stats"][key]) < 0:
-			return {"ok": false, "error": "invalid_actor_stat:" + key}
-	for key: String in ["currentHp", "currentSp"]:
-		if typeof(snapshot.get(key)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(snapshot[key])) or (key == "currentSp" and not integral(snapshot[key])):
-			return {"ok": false, "error": "invalid_actor_" + key}
-	if typeof(snapshot.get("isGuarding")) != TYPE_BOOL or typeof(snapshot.get("skillIds")) != TYPE_ARRAY:
-		return {"ok": false, "error": "invalid_actor_guard_or_skills"}
+	var stats_error: String = stat_error(snapshot["stats"])
+	if not stats_error.is_empty():
+		return {"ok": false, "error": stats_error}
+	if not _nonnegative_number(snapshot.get("currentHp")):
+		return {"ok": false, "error": "invalid_actor_currentHp"}
+	if typeof(snapshot.get("skillIds")) != TYPE_ARRAY:
+		return {"ok": false, "error": "invalid_actor_skills"}
 	for skill: Variant in snapshot["skillIds"]:
 		if typeof(skill) != TYPE_STRING or str(skill).is_empty():
 			return {"ok": false, "error": "invalid_actor_skill"}
@@ -87,8 +94,6 @@ static func from_snapshot(snapshot: Dictionary) -> Dictionary:
 	for key: String in STAT_KEYS:
 		actor.stats[key] = int(snapshot["stats"][key])
 	actor.current_hp = float(snapshot["currentHp"])
-	actor.current_sp = int(snapshot["currentSp"])
-	actor.is_guarding = snapshot["isGuarding"]
 	for effect: Dictionary in snapshot.get("activeEffects", []):
 		actor.active_effects.append(effect.duplicate(true))
 	for skill: String in snapshot["skillIds"]:
@@ -133,9 +138,9 @@ func validation_error() -> String:
 		return effects_error
 	if id.is_empty() or name.is_empty() or kind not in ["player", "summon", "monster", "boss"] or level < 1:
 		return "invalid_actor"
-	for key: String in STAT_KEYS:
-		if not integral(stats.get(key)) or int(stats[key]) < 0:
-			return "invalid_actor_stat:" + key
+	var stats_error: String = stat_error(stats)
+	if not stats_error.is_empty():
+		return stats_error
 	var profile_error: String = BattleFormula.profile_error(damage_profile)
 	if not profile_error.is_empty():
 		return profile_error
@@ -143,8 +148,8 @@ func validation_error() -> String:
 		return "invalid_sp_role"
 	if not is_finite(speed) or speed < 0.0 or speed > TimelineConfig.MAX_SPEED:
 		return "invalid_actor_speed"
-	if not is_finite(current_hp) or current_hp < 0 or current_hp > int(stats["maxHp"]) or current_sp < 0 or current_sp > int(stats["maxSp"]):
-		return "invalid_actor_hp_sp"
+	if not is_finite(current_hp) or current_hp < 0 or current_hp > int(stats["maxHp"]):
+		return "invalid_actor_hp"
 	for skill: String in skill_ids:
 		if skill.is_empty():
 			return "invalid_actor_skill"
@@ -159,10 +164,8 @@ func copy() -> BattleActor:
 	actor.stats = stats.duplicate(true)
 	actor.speed = speed
 	actor.current_hp = current_hp
-	actor.current_sp = current_sp
 	actor.sp_role = sp_role
 	actor.damage_profile = damage_profile.duplicate(true)
-	actor.is_guarding = is_guarding
 	actor.element = element
 	actor.element_stacks = element_stacks
 	actor.active_effects = active_effects.duplicate(true)
@@ -177,8 +180,8 @@ func copy() -> BattleActor:
 
 func to_snapshot() -> Dictionary:
 	var snapshot: Dictionary = {"id": id, "kind": kind, "name": name, "level": level,
-		"stats": stats.duplicate(true), "currentHp": current_hp, "currentSp": current_sp,
-		"isGuarding": is_guarding, "activeEffects": active_effects.duplicate(true), "skillIds": skill_ids.duplicate()}
+		"stats": stats.duplicate(true), "currentHp": current_hp,
+		"activeEffects": active_effects.duplicate(true), "skillIds": skill_ids.duplicate()}
 	if not formation_passive.is_empty():
 		snapshot["formationPassive"] = formation_passive.duplicate(true)
 	if not follow_up_skill_id.is_empty():

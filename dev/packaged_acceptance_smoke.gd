@@ -3,15 +3,15 @@ extends "res://dev/battle_formation_passive_smoke.gd"
 # No source-disk data or external baselines are required.
 const Catalog = preload("res://dev/asset_catalog.gd")
 const Pixel = preload("res://scenes/battle/battle_pixel_text.gd")
-const EXPECTED_DATASET_SHA256: String = "3a6143c5353175ac31fa6027a4e71711d755c271a84325f4b7a85c1fc05a16b4"
-const RAW_SHA256: Dictionary[String, String] = {
+const EXPECTED_DATASET_SHA256: String = "58acf3e4cd6b970422c792af5fd4b6b9011f2e3a17269dcfabf41d0a84605813"
+const JSON_SHA256: Dictionary[String, String] = {
 	"res://data/asset_paths.json": "c60ff37e9b0bb4c56abdd6015edea2acc31f4dbe8d0f5b405c287f826710add1",
 	"res://data/chapter1/battle_effects.json": "f99668b40304f022f9148084efd81b3b4baa4c8bed317cb83656c71c883cf2c9",
 	"res://data/chapter1/encounters.json": "656ac73469f2b5751169d9933e94c596bf73b326ffcf0d44fd9e15e152ebfcca",
-	"res://data/chapter1/monsters.json": "53663f689bfc49dc09d8d985fd65e32053e821f9bf69151ca40ce1b8bb8edacc",
+	"res://data/chapter1/monsters.json": "d5d1e1fcea55d68155811439b10023ba3c314dd48010e6b2949ac16fab2325dd",
 	"res://data/chapter1/party.json": "7a6655b6cc3c4559c8b451d2ffd8cc12fa0ac1cdae128215b537535b91551c62",
-	"res://data/chapter1/players.json": "457714f82f164cd20ac0bdcf9d26d785ffea919a881746eab7d118f37b405a95",
-	"res://data/chapter1/skills.json": "0360ee54157254d5e256b1c58a8822c0646553bda9042f86678e460f36883a2f",
+	"res://data/chapter1/players.json": "900f89885a77c3c30dc2994bd37120fed027130e85927d8a610c393249385614",
+	"res://data/chapter1/skills.json": "dd6fe44897682ed4b2f3d9f728fe9d0096c6190d22b96491e9710e97db641105",
 	"res://data/field/FIELD_001.definition.json": "b21ea376f0eecb9add0f3da9b0dec71413988037b365bdc0707ccb5e23874e40",
 	"res://data/field/fields/FIELD_001.layout.json": "0a58dda2fb583ac3d14baeee3d059a5e9a6df18957c1f833db1b4c42cd9a8634",
 }
@@ -51,14 +51,15 @@ func _package_resources() -> void:
 		return
 	var metadata: Dictionary = JSON.parse_string(metadata_file.get_as_text())
 	paths.append(metadata["layoutPath"])
-	_check(paths.size() == 9 and RAW_SHA256.size() == 9, "actual registry eight paths plus authoritative layout")
+	_check(paths.size() == 9 and JSON_SHA256.size() == 9, "actual registry eight paths plus authoritative layout")
 	for path: String in paths:
 		var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 		_check(file != null, "packaged raw JSON readable " + path)
 		if file == null:
 			continue
-		var text: String = file.get_as_text()
-		_check(JSON.parse_string(text) != null and text.sha256_text() == RAW_SHA256.get(path, ""), "packaged raw JSON parse/hash " + path)
+		# Git checkout line endings do not change the authored JSON.
+		var text: String = file.get_as_text().replace("\r\n", "\n")
+		_check(JSON.parse_string(text) != null and text.sha256_text() == JSON_SHA256.get(path, ""), "packaged JSON parse/hash " + path)
 	var digest: String = JSON.stringify(_definitions, "", true).sha256_text()
 	print("PACKAGED_DATASET_SHA256 ", digest)
 	_check(OS.get_cmdline_user_args().has("--manifest-only") or digest == EXPECTED_DATASET_SHA256, "canonical assembled registry fingerprint matches candidate")
@@ -118,7 +119,7 @@ func _observe_action(battle: Node) -> void:
 			if phrase in message:
 				_observed[phrase] = true
 	for actor: BattleActor in battle.state.actors:
-		if actor.id == "MON_03_1" and actor.current_sp == 0:
+		if actor.id == "MON_03_1" and battle.party_resources.remaining(actor.id, "S_03", battle.timeline.elapsed_seconds) > 0.0:
 			_observed["hornetSpentSP"] = true
 	for item: Dictionary in battle.view.last_feedback:
 		_observed["feedback_" + str(item["kind"])] = true
@@ -196,12 +197,12 @@ func _normal_boss_path() -> bool:
 		var battle: Node = await _fixture()
 		_check(battle.state.party_runtime() == party and battle.entry.get_party_snapshot() == party, "consecutive entry keeps exact persistent party " + panel_id)
 		for actor: BattleActor in battle.state.actors:
-			_check(actor.active_effects.is_empty() and not actor.is_guarding, "fresh transient state from production factory " + actor.id)
+			_check(actor.active_effects.is_empty(), "fresh transient state from production factory " + actor.id)
 		_check(battle.view.resource_diagnostics.is_empty(), "ordinary packaged encounter needs no resource fallback")
 		var boss: bool = panel_id == "P_BOSS_01"
 		if boss:
 			var enemy: BattleActor = battle.state.get_actor("BOSS_01_1")
-			_check(enemy != null and enemy.current_hp == 80 and enemy.current_sp == 6, "boss starts original80HP/6SP/stats after normal connected progression")
+			_check(enemy != null and enemy.current_hp == 80 and battle.party_resources.enemies.sp == 0, "boss starts with 80 HP and default enemy SP after normal connected progression")
 			for stat: String in BattleActor.STAT_KEYS:
 				_check(enemy.stats[stat] == int(_registry.get_monster("BOSS_01")["stats"][stat]), "unchanged boss raw stat " + stat)
 			_check(battle.view.actors[enemy.id].sprite.texture.get_size() == Vector2(120, 120), "native boss asset in real combat")
@@ -210,9 +211,9 @@ func _normal_boss_path() -> bool:
 			return false
 		await _capture(panel_id + "_victory")
 		await _confirm_victory(battle, "deterministic production-stat " + panel_id)
-		_evidence[-1]["providerFixture"] = "combat1/100/100 + weighted0.99; no actor/stat/HP/SP modification"
+		_evidence[-1]["providerFixture"] = "critical roll 100 + weighted0.99; no actor/stat/HP/SP modification"
 		await _capture(panel_id + "_field")
-	_check(_observed.has("damage from Poison") and _observed.has("expired") and _observed.has("hornetSpentSP"), "actual poison turn ticks/expiration and Hornet SP exhaustion observed")
+	_check(_observed.has("damage from Poison") and _observed.has("used Poison Sting") and _observed.has("hornetSpentSP") and _observed.has("used Guard Break"), "actual poison ticks and both enemy battle skills observed after earning enemy SP")
 	_check(_session.has_game() and _session.get_field_snapshot()["panelStates"]["P_BOSS_01"]["cleared"], "boss victory stays live Field with matching clear")
 	if not await _move("P_BATTLE_04", false) or not await _move("P_BOSS_01", false):
 		return false
@@ -227,7 +228,7 @@ func _escape_defeat_preview() -> bool:
 		return false
 	var party: Array[Dictionary] = _session.get_party_snapshot()
 	_use_attack()
-	_check(battle.party_resources.sp > 0, "escape fixture earns real battle-local SP")
+	_check(battle.party_resources.allies.sp > 0, "escape fixture earns real battle-local SP")
 	if not await _phase(battle, Battle.Phase.COMMAND, 4.0):
 		return false
 	_key(KEY_ESCAPE)
@@ -238,7 +239,7 @@ func _escape_defeat_preview() -> bool:
 	if not await _move("P_START", false) or not await _move("P_BATTLE_01", true):
 		return false
 	battle = await _fixture()
-	_check(battle.state.party_runtime() == party and battle.party_resources.sp == 0, "uncleared reentry has fresh battle SP after ordinary movement")
+	_check(battle.state.party_runtime() == party and battle.party_resources.allies.sp == 0 and battle.party_resources.enemies.sp == 0, "uncleared reentry has fresh battle SP after ordinary movement")
 	var snapshot: Dictionary = battle.state.to_snapshot()
 	for actor: Dictionary in snapshot["actors"]:
 		if actor["kind"] == "player":
@@ -286,7 +287,7 @@ func _run() -> void:
 		DirAccess.make_dir_recursive_absolute(capture_dir)
 	for id: String in _registry.get_party_ids():
 		var definition: Dictionary = _registry.get_player(id)
-		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"])})
 	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/title/title_scene.tscn", "packaged actual main scene setting")
 	_check(change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) == OK, "probe opens actual normal main Title")
 	await _scene("TitleScene")

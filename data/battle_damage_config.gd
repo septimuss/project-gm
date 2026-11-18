@@ -1,7 +1,7 @@
 extends RefCounted
 
 const DEFENSE_K: float = 100.0
-const GUARD_REDUCTION: float = 0.5
+const CRITICAL_MULTIPLIER: float = 1.5
 const RESISTANCE_FACTORS: Dictionary[String, float] = {
 	"weak": 1.5, "normal": 1.0, "resist": 0.5, "null": 0.0,
 }

@@ -83,6 +83,13 @@ func _run() -> void:
 	_check(not registry.get_errors().is_empty(), "diagnostics are copied")
 	_check(registry.load_and_validate() and registry.get_errors().is_empty(), "reload resets lookup diagnostics")
 
+	var configured: Dictionary = baseline.duplicate(true)
+	configured["encounters"][0]["sideSp"] = {"enemies": {"starting": 40, "max": 10}}
+	_check(registry.load_from_dataset(configured), "one configured SP side and an omitted side are valid")
+	var pools: BattlePartyResources = BattlePartyResources.new(registry.require_encounter("ENC_001")["sideSp"])
+	_check(pools.enemies.sp == 10 and pools.enemies.cap == 10 and pools.allies.sp == 0 and pools.allies.cap == 30,
+		"configured pool clamps and missing side defaults")
+
 	var omitted_count: Dictionary = baseline.duplicate(true)
 	omitted_count["encounters"][0]["enemies"][0].erase("count")
 	_check(registry.load_from_dataset(omitted_count), "omitted encounter count is valid")
@@ -115,7 +122,7 @@ func _run() -> void:
 	_expect_invalid(registry, baseline, invalid, "fractional cost", ["spCost", "integer"])
 	invalid = baseline.duplicate(true)
 	invalid["skills"][1]["partySpCost"] = 1.5
-	_expect_invalid(registry, baseline, invalid, "fractional party cost", ["partySpCost", "integer"])
+	_expect_invalid(registry, baseline, invalid, "retired party cost", ["S_01", "partySpCost", "retired"])
 	invalid = baseline.duplicate(true)
 	invalid["skills"][1]["cooldownSeconds"] = -1
 	_expect_invalid(registry, baseline, invalid, "negative cooldown", ["cooldownSeconds", "invalid value"])
@@ -136,7 +143,7 @@ func _run() -> void:
 	_expect_invalid(registry, baseline, invalid, "invalid SP role", ["spRole", "unknown"])
 	invalid = baseline.duplicate(true)
 	invalid["encounters"][0]["partySp"] = {"starting": 0, "max": -1}
-	_expect_invalid(registry, baseline, invalid, "negative party cap", ["partySp.max", "invalid value"])
+	_expect_invalid(registry, baseline, invalid, "retired party pool", ["ENC_001", "partySp", "retired"])
 	invalid = baseline.duplicate(true)
 	invalid["fields"][0]["panels"][0]["gridX"] = 1.5
 	_expect_invalid(registry, baseline, invalid, "fractional coordinate", ["gridX", "integer"])
@@ -148,7 +155,6 @@ func _run() -> void:
 	_expect_invalid(registry, baseline, invalid, "null optional count", ["count", "finite number"])
 	invalid = baseline.duplicate(true)
 	invalid["monsters"][0]["aiPattern"][0]["rate"] = 99
-	_expect_invalid(registry, baseline, invalid, "AI total", ["aiPattern.rate", "expected 100"])
 	invalid = baseline.duplicate(true)
 	invalid["monsters"][1]["aiPattern"][1]["skillId"] = "S_99"
 	_expect_invalid(registry, baseline, invalid, "AI unknown skill", ["MON_02", "skillId", "S_99"])
@@ -206,6 +212,42 @@ func _run() -> void:
 	invalid = baseline.duplicate(true)
 	invalid["skills"][4]["timelineShift"] = "-30"
 	_expect_invalid(registry, baseline, invalid, "non-numeric timeline shift", ["timelineShift", "finite number"])
+	for key: String in ["maxSp", "str", "vit", "dex", "int"]:
+		invalid = baseline.duplicate(true)
+		invalid["players"][0]["stats"][key] = 1
+		_expect_invalid(registry, baseline, invalid, "retired actor stat " + key, ["PLAYER_01", "stats." + key])
+	for key: String in ["currentSp", "isGuarding"]:
+		invalid = baseline.duplicate(true)
+		invalid["players"][0][key] = 1
+		_expect_invalid(registry, baseline, invalid, "retired actor field " + key, ["PLAYER_01", key, "retired"])
+	invalid = baseline.duplicate(true)
+	invalid["monsters"][0]["stats"]["cri"] = 101
+	_expect_invalid(registry, baseline, invalid, "critical percentage out of range", ["MON_01", "stats.cri"])
+	invalid = baseline.duplicate(true)
+	invalid["players"][0]["stats"]["cri"] = 1.5
+	_expect_invalid(registry, baseline, invalid, "critical chance must be integral", ["PLAYER_01", "stats.cri"])
+	invalid = baseline.duplicate(true)
+	invalid["encounters"][0]["sideSp"] = {"enemies": {"starting": 2, "max": -1}}
+	_expect_invalid(registry, baseline, invalid, "negative enemy cap", ["ENC_001", "sideSp.enemies.max"])
+	invalid = baseline.duplicate(true)
+	invalid["encounters"][0]["sideSp"] = {"allies": {"starting": 0.5, "max": 30}}
+	_expect_invalid(registry, baseline, invalid, "fractional ally starting SP", ["ENC_001", "sideSp.allies.starting"])
+	invalid = baseline.duplicate(true)
+	invalid["encounters"][1]["partyFormationPassives"]["PLAYER_01"]["stat"] = "dex"
+	_expect_invalid(registry, baseline, invalid, "retired formation stat", ["ENC_002", "partyFormationPassives.PLAYER_01", "ATK, DEF, or SPEED"])
+	invalid = baseline.duplicate(true)
+	invalid["battle_effects"][0]["statModifiers"]["dexPercent"] = 0.2
+	_expect_invalid(registry, baseline, invalid, "retired modifier stat", ["attack_up", "dexPercent"])
+	invalid = baseline.duplicate(true)
+	invalid["monsters"][1]["aiPattern"][1]["skillId"] = "S_03"
+	_expect_invalid(registry, baseline, invalid, "unowned AI skill", ["MON_02", "skillId", "does not own"])
+	invalid = baseline.duplicate(true)
+	invalid["monsters"][1]["skillIds"].append("S_11")
+	invalid["monsters"][1]["aiPattern"][1]["skillId"] = "S_11"
+	_expect_invalid(registry, baseline, invalid, "follow-up in AI pattern", ["MON_02", "skillId", "ordinary-turn"])
+	invalid = baseline.duplicate(true)
+	invalid["skills"][0]["spCost"] = 1
+	_expect_invalid(registry, baseline, invalid, "normal skill requires zero cost", ["S_00", "spCost"])
 	invalid = baseline.duplicate(true)
 	invalid["skills"] = null
 	_expect_invalid(registry, baseline, invalid, "wrong root type", ["skills.json", "expected array"])

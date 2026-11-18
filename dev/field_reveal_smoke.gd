@@ -199,7 +199,7 @@ func _normal_reveal() -> void:
 		return
 	var field: Node = current_scene
 	var identity: Array[int] = _sprite_ids()
-	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12, "currentSp": 3}]), "persistent ordered party fixture")
+	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12}]), "persistent ordered party fixture")
 	_check(_session.set_panel_cleared("FIELD_001", "P_BATTLE_03", true), "unrelated hidden-cleared progress fixture")
 	var party: Array[Dictionary] = _session.get_party_snapshot()
 	var before_panels: Dictionary = _session.get_field_snapshot()["panelStates"]

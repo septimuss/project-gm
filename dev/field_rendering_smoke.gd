@@ -136,7 +136,7 @@ func _dynamic_checks() -> void:
 	_check(_session.set_panel_cleared("FIELD_001", "P_BATTLE_02", true), "battle clear fixture")
 	_check(_session.set_panel_reveal("FIELD_001", "P_BOSS_01", "revealed") and _session.set_panel_cleared("FIELD_001", "P_BOSS_01", true), "boss clear fixture")
 	_check(_session.set_panel_cleared("FIELD_001", "P_BATTLE_03", true), "hidden and cleared fixture")
-	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12, "currentSp": 3}]), "damaged party fixture")
+	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12}]), "damaged party fixture")
 	_check(current_scene.refresh_from_session(), "dynamic explicit refresh")
 	var panels: Node = current_scene.get_node("FieldRegion/World/Panels")
 	_texture(panels.get_node("P_BATTLE_02"), "field_panel_battle_cleared", "revealed cleared battle texture")
@@ -145,7 +145,7 @@ func _dynamic_checks() -> void:
 	_marker_cursor(Vector2(240, 60), Vector2(240, 204), true)
 	var info: String = current_scene.get_node("SideUI/FieldInfo").text
 	_check(info == "FIELD_001\nCurrent: P_BATTLE_02\nTarget: P_BATTLE_04\nState: revealed\nCleared: Yes", "current/selected/state/clear sidebar")
-	_check(current_scene.get_node("SideUI/PartyInfo").text == "Party\nHero\nHP 12/36  SP 3/8\nCleric\nHP 30/30  SP 14/14\nGuard\nHP 44/44  SP 6/6", "ordered definition names/maxima and runtime HP/SP")
+	_check(current_scene.get_node("SideUI/PartyInfo").text == "Party\nHero\nHP 12/36\nCleric\nHP 30/30\nGuard\nHP 44/44", "ordered definition names/maxima and runtime HP")
 	_check(_session.set_panel_reveal("FIELD_001", "P_BATTLE_04", "revealed") and _session.set_panel_cleared("FIELD_001", "P_BATTLE_04", true), "cleared destination isolates rendering/movement from T07 entry")
 	_refresh_read_only()
 	var before: Dictionary = _session.get_session_snapshot()

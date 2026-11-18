@@ -239,7 +239,7 @@ func refresh_from_session() -> bool:
 		if player.is_empty():
 			return _diagnose("Field %s: missing player %s." % [field_id, member["playerId"]])
 		rows.append(str(player["name"]).trim_prefix("Test "))
-		rows.append("HP %d/%d  SP %d/%d" % [member["currentHp"], player["stats"]["maxHp"], member["currentSp"], player["stats"]["maxSp"]])
+		rows.append("HP %d/%d" % [member["currentHp"], player["stats"]["maxHp"]])
 	if not renderer.configure(definition, registry) or not renderer.refresh_snapshot(snapshot):
 		return _diagnose(renderer.last_error)
 	var current_id: String = str(snapshot["currentPanelId"])

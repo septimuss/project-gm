@@ -176,8 +176,14 @@ func _validate_actor(record: Dictionary, context: String, skills: Dictionary, mo
 	if record.has("speed"):
 		_number(record["speed"], context, "speed", false, 0, preload("res://data/battle_timeline_config.gd").MAX_SPEED)
 	var stats: Dictionary = _object(record.get("stats"), context, "stats")
-	for key: String in ["maxHp", "maxSp", "str", "vit", "dex", "int", "atk", "def", "cri"]:
-		_number(stats.get(key), context, "stats." + key, true, 1 if key == "maxHp" else 0)
+	for key: Variant in stats:
+		if key not in BattleActor.STAT_KEYS:
+			_error(context, "stats." + str(key), "unsupported actor stat")
+	for key: String in BattleActor.STAT_KEYS:
+		_number(stats.get(key), context, "stats." + key, true, 1 if key == "maxHp" else 0, 100 if key == "cri" else INF)
+	for retired: String in ["currentSp", "isGuarding"]:
+		if record.has(retired):
+			_error(context, retired, "retired actor field")
 	var skill_ids: Array = _array(record.get("skillIds"), context, "skillIds")
 	for index: int in range(skill_ids.size()):
 		_reference(skill_ids[index], skills, context, "skillIds[%d]" % index)
@@ -206,27 +212,35 @@ func _validate_actor(record: Dictionary, context: String, skills: Dictionary, mo
 		if _number(entry.get("rate"), location, "rate"):
 			total += float(entry["rate"])
 			if float(entry["rate"]) <= 0:
-				_warning(location, "rate", "source runtime ignores nonpositive weights; no fallback is implemented here")
+				_warning(location, "rate", "AI ignores nonpositive weights")
 		else:
 			all_rates_valid = false
 		_optional_string(entry, "skillId", location)
 		if entry.get("action") == "skill":
-			_reference(entry.get("skillId"), skills, location, "skillId")
+			var id: Variant = entry.get("skillId")
+			_reference(id, skills, location, "skillId")
+			if typeof(id) == TYPE_STRING and skills.has(id):
+				if id not in skill_ids:
+					_error(location, "skillId", "actor does not own " + id)
+				if skills[id].get("skillType") == "follow_up":
+					_error(location, "skillId", "expected an ordinary-turn skill")
 		elif entry.get("action") == "attack" and typeof(entry.get("skillId")) == TYPE_STRING and not entry["skillId"].is_empty():
 			_error(location, "skillId", "attack action should not have a skillId")
 		if entry.has("skillId"):
 			_reference(entry["skillId"], skills, location, "skillId", true)
 	if all_rates_valid and total != 100.0:
-		_error(context, "aiPattern.rate", "total %s, expected 100 under source validation policy" % total)
+		_warning(context, "aiPattern.rate", "positive weights are relative (authored total %s)" % total)
 
 func _validate_skill(record: Dictionary, context: String, effects: Dictionary, skills: Dictionary) -> void:
 	_string(record, "name", context)
-	_number(record.get("spCost"), context, "spCost", true, 0)
+	var activation: Variant = record.get("skillType", "battle")
+	_number(record.get("spCost"), context, "spCost", true, 0, INF if activation == "battle" else 0)
+	if record.has("partySpCost"):
+		_error(context, "partySpCost", "retired field; use spCost")
 	if record.has("skillType"):
 		_enum(record, "skillType", ["normal", "battle", "follow_up"], context)
-	for key: String in ["partySpCost", "basicSp"]:
-		if record.has(key):
-			_number(record[key], context, key, true, 0)
+	if record.has("basicSp"):
+		_number(record["basicSp"], context, "basicSp", true, 0)
 	if record.has("cooldownSeconds"):
 		_number(record["cooldownSeconds"], context, "cooldownSeconds", false, 0)
 	if record.has("spReward"):
@@ -316,9 +330,17 @@ func _validate_encounter(record: Dictionary, context: String, monsters: Dictiona
 			for skill_id: Variant in _array(grants[id], context, "partySkills." + str(id)):
 				_reference(skill_id, skills, context, "partySkills.skillId")
 	if record.has("partySp"):
-		var settings: Dictionary = _object(record["partySp"], context, "partySp")
-		_number(settings.get("starting"), context, "partySp.starting", true, 0)
-		_number(settings.get("max"), context, "partySp.max", true, 0)
+		_error(context, "partySp", "retired field; use sideSp.allies")
+	if record.has("sideSp"):
+		var sides: Dictionary = _object(record["sideSp"], context, "sideSp")
+		for side: Variant in sides:
+			var field: String = "sideSp." + str(side)
+			if side not in ["allies", "enemies"]:
+				_error(context, field, "unknown side")
+				continue
+			var settings: Dictionary = _object(sides[side], context, field)
+			_number(settings.get("starting"), context, field + ".starting", true, 0)
+			_number(settings.get("max"), context, field + ".max", true, 0)
 	var enemies: Array = _array(record.get("enemies"), context, "enemies")
 	if enemies.is_empty():
 		_error(context, "enemies", "must contain at least one enemy entry")

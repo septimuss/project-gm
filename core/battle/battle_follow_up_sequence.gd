@@ -49,7 +49,7 @@ func resolve_next(state: BattleState, party: BattlePartyResources, rolls: Battle
 			var preferred: String = candidate["targetId"]
 			ids = [preferred if preferred in ids else ids[0]]
 		var output: Dictionary = BattleActionExecutor.execute_skill(
-			state, skill, ids, rolls, _effects, false, party, _battle_seconds, actor.id)
+			state, skill, ids, rolls, _effects, party, _battle_seconds, actor.id)
 		if output["executed"]:
 			_committed[actor.id] = true
 		return output
@@ -60,7 +60,7 @@ func _eligible(actor: BattleActor, skill: Dictionary, party: BattlePartyResource
 	return actor != null and actor.current_hp > 0.0 and not _committed.has(actor.id) \
 		and skill.get("skillType") == "follow_up" and actor.follow_up_skill_id == skill["id"] \
 		and not BattleEffects.is_stunned(actor, _effects) \
-		and party.remaining(actor.id, skill["id"], _battle_seconds) <= 0.0
+		and party.unavailable_reason(actor, skill, _battle_seconds, true).is_empty()
 
 
 func _matches(state: BattleState, actor: BattleActor, rule: Dictionary, event: Dictionary) -> bool:

@@ -69,7 +69,7 @@ func _passive_rules() -> void:
 	var first: Dictionary = _execute(state.update_actor(reactor), slime, attack, [hero], pool)
 	var sequence: BattleFollowUpSequence = BattleFollowUpSequence.new(skills, BattleEffects.from_registry(_registry), 0.0)
 	sequence.observe(first["events"], first["partyResources"])
-	var follow: Dictionary = sequence.resolve_next(first["state"], first["partyResources"], null)
+	var follow: Dictionary = sequence.resolve_next(first["state"], first["partyResources"], BattleRolls.fixed([100]))
 	_check(follow["action"]["actorId"] == hornet and follow["action"]["targetIds"] == [guard]
 		and follow["hpChanges"][0]["damage"] == 100.0, "a queued T05 hit also reads the updated DEF after source defeat")
 
@@ -100,7 +100,7 @@ func _play_sweep(normal: BattleState, survivor: String, defeated: String) -> voi
 	var hero: String = "PLAYER_01"
 	_check(battle.state.get_active_actor().id == hero and float(sweep.get("timelineShift", 0.0)) < 0.0,
 		"Hero can use Sweep with its authored timeline shift")
-	battle.party_resources.sp = BattlePartyResources.skill_cost(sweep)
+	battle.party_resources.allies.sp = BattlePartyResources.skill_cost(sweep)
 	battle.timeline.positions[survivor] = 85.0
 	battle.timeline.positions[defeated] = 80.0
 	battle._refresh()
@@ -225,7 +225,7 @@ func _run() -> void:
 	_registry = _session.get_registry()
 	for id: String in _registry.get_party_ids():
 		var definition: Dictionary = _registry.get_player(id)
-		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"])})
 	_passive_rules()
 	await _play_passives()
 	print("T06 formation passive smoke: %d passed, %d failed; display=%s" % [_passed, _failed, DisplayServer.get_name()])

@@ -11,9 +11,9 @@ class LocalFixture extends Battle:
 			units.append(0.0)
 		return BattleAiRolls.fixed(units)
 	func _create_roll_provider() -> BattleRolls:
-		var sequence: Array[Dictionary] = []
+		var sequence: Array[int] = []
 		for index: int in range(100):
-			sequence.append({"hitRoll": 1, "criticalRoll": 100, "damageRoll": 100})
+			sequence.append(100)
 		return BattleRolls.fixed(sequence)
 
 # Extra isolated router; the registered Autoload instance is never replaced.
@@ -237,7 +237,7 @@ func _render_return(panel_id: String) -> void:
 	var key: String = "field_panel_boss" if panel_id == "P_BOSS_01" else "field_panel_battle_cleared"
 	_check(panel.visible and panel.texture.resource_path == _registry.get_asset_path(key), "committed cleared panel texture " + panel_id)
 	for member: Dictionary in _session.get_party_snapshot():
-		_check(str(member["currentHp"]) in field.party_info.text and str(member["currentSp"]) in field.party_info.text, "Field party text reflects committed values " + member["playerId"])
+		_check(str(member["currentHp"]) in field.party_info.text and "SP" not in field.party_info.text, "Field party text reflects committed values " + member["playerId"])
 	var before: Dictionary = _session.get_session_snapshot()
 	field.refresh_from_session()
 	field.refresh_from_session()
@@ -288,7 +288,7 @@ func _normal_progression() -> void:
 	if not await _play_victory(first):
 		return
 	var first_runtime: Array[Dictionary] = first.state.party_runtime()
-	_check(first_runtime != initial and first_runtime[0]["currentSp"] == initial[0]["currentSp"] and first_runtime[0]["currentHp"] < initial[0]["currentHp"], "first real battle has observable enemy damage and preserves legacy party SP")
+	_check(first_runtime != initial and first_runtime[0]["currentHp"] < initial[0]["currentHp"], "first real battle has observable enemy damage")
 	await _confirm_victory(first, "normal P_BATTLE_01")
 	if not await _move("P_BATTLE_03", true):
 		return
@@ -298,7 +298,7 @@ func _normal_progression() -> void:
 	if not await _play_victory(second):
 		return
 	var second_runtime: Array[Dictionary] = second.state.party_runtime()
-	_check(second_runtime[0]["currentSp"] == first_runtime[0]["currentSp"] and second_runtime[0]["currentHp"] < first_runtime[0]["currentHp"], "second real battle accumulates HP damage")
+	_check(second_runtime[0]["currentHp"] < first_runtime[0]["currentHp"], "second real battle accumulates HP damage")
 	await _confirm_victory(second, "normal P_BATTLE_03")
 	_check(_session.get_field_snapshot()["panelStates"]["P_BATTLE_01"]["cleared"] and _session.get_field_snapshot()["panelStates"]["P_BATTLE_03"]["cleared"] and not _session.get_field_snapshot()["panelStates"]["P_BATTLE_02"]["cleared"], "earlier clear survives; unrelated encounter untouched")
 	if not await _move("P_BATTLE_01", false):
@@ -310,11 +310,10 @@ func _normal_progression() -> void:
 	if not await _move("P_BATTLE_04", true):
 		return
 	var snapshot: Dictionary = current_scene.state.to_snapshot()
-	_set_actor(snapshot, "PLAYER_01", {"currentHp": 0, "isGuarding": true})
+	_set_actor(snapshot, "PLAYER_01", {"currentHp": 0})
 	for actor: Dictionary in snapshot["actors"]:
 		if actor["kind"] in ["monster", "boss"]:
 			actor["currentHp"] = 1
-	snapshot["turnIndex"] = snapshot["turnOrderActorIds"].find("PLAYER_01")
 	var dead_party: Node = await _fixture(snapshot)
 	if not await _phase(dead_party, Battle.Phase.COMMAND, 13.0):
 		return
@@ -322,14 +321,14 @@ func _normal_progression() -> void:
 		and dead_party.timeline.positions["PLAYER_01"] == 0.0, "scoped defeated first actor retained and skipped")
 	if not await _play_victory(dead_party, false):
 		return
-	_check(dead_party.state.get_result() == "victory" and dead_party.state.party_runtime()[0]["currentHp"] == 0 and dead_party.state.get_actor("PLAYER_01").is_guarding, "individual defeat is not game over or revival")
+	_check(dead_party.state.get_result() == "victory" and dead_party.state.party_runtime()[0]["currentHp"] == 0, "individual defeat is not game over or revival")
 	await _confirm_victory(dead_party, "isolated dead-member current-HP fixture P_BATTLE_04")
 	_evidence[-1]["fixture"] = true
 	if not await _move("P_BOSS_01", true):
 		return
 	var boss: Node = current_scene
 	_check(boss.entry.get_party_snapshot()[0]["currentHp"] == 0 and boss.state.get_actor("PLAYER_01").current_hp == 0 and boss.view.view_snapshot["activeActorId"].is_empty(), "next normal boss entry keeps defeated member with no active actor during initial fill")
-	_check(not boss.state.get_actor("PLAYER_01").is_guarding and boss.state.get_actor("PLAYER_01").active_effects.is_empty(), "next battle recreates transient guard/effects rather than persisting them")
+	_check(boss.state.get_actor("PLAYER_01").active_effects.is_empty() and boss.party_resources.allies.sp == 0 and boss.party_resources.enemies.sp == 0, "next battle starts with fresh effects and both SP pools")
 	_check(boss.state.get_result() == "in_progress", "surviving party continues despite one defeated member")
 	# Explicit isolated transport fixture, not claimed as a played boss victory.
 	var boss_result: BattleExitResult = BattleExitResult.new("victory", boss.entry, boss.state.party_runtime())
@@ -352,7 +351,7 @@ func _escape_and_defeat() -> void:
 	if not await _phase(battle, Battle.Phase.COMMAND, 11.0):
 		return
 	_use_attack()
-	_check(battle.party_resources.sp > 0 and battle.executed_actions == 1, "escape setup observable battle-local SP gain")
+	_check(battle.party_resources.allies.sp > 0 and battle.executed_actions == 1, "escape setup observable battle-local SP gain")
 	if not await _phase(battle, Battle.Phase.ENEMY_WAIT):
 		return
 	var late: Callable = battle._enemy_callback
@@ -369,7 +368,7 @@ func _escape_and_defeat() -> void:
 		return
 	battle = current_scene
 	_check(battle.entry.entry_token > entry.entry_token and battle.entry.get_party_snapshot() == party and battle.state.party_runtime() == party and battle.state.get_actor("MON_02_1").current_hp == 26
-		and battle.party_resources.sp == 0, "revealed uncleared reentry creates fresh encounter and shared SP from persistent party")
+		and battle.party_resources.allies.sp == 0 and battle.party_resources.enemies.sp == 0, "revealed uncleared reentry creates fresh encounter and shared SP from persistent party")
 	var snapshot: Dictionary = battle.state.to_snapshot()
 	for actor: Dictionary in snapshot["actors"]:
 		if actor["kind"] == "player":
@@ -423,13 +422,10 @@ func _invalid_results() -> void:
 	missing.pop_back()
 	var fractional: Array[Dictionary] = good.duplicate(true)
 	fractional[0]["currentHp"] = 12.5
-	var fractional_sp: Array[Dictionary] = good.duplicate(true)
-	fractional_sp[0]["currentSp"] = 1.5
 	variants.append({"label": "order", "party": swapped})
 	variants.append({"label": "duplicate", "party": duplicate})
 	variants.append({"label": "missing", "party": missing})
 	variants.append({"label": "fractional HP", "party": fractional})
-	variants.append({"label": "fractional SP", "party": fractional_sp})
 	for fixture: Dictionary in variants:
 		var candidate: BattleExitResult = BattleExitResult.new("victory", battle.entry, fixture["party"])
 		_check(not _router.finish_battle(candidate) and _session.get_session_snapshot() == before and _router.has_active_battle() and _router.get_pending_result() == null, "invalid transport rejected without partial application " + fixture["label"])
@@ -530,7 +526,7 @@ func _run() -> void:
 	_definitions = _registry.get_dataset_snapshot()
 	for id: String in _registry.get_party_ids():
 		var definition: Dictionary = _registry.get_player(id)
-		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"])})
 	await _normal_progression()
 	await _escape_and_defeat()
 	await _invalid_results()

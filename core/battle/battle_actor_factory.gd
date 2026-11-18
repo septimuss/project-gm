@@ -13,20 +13,21 @@ static func create_monster(definition: Dictionary, options: Dictionary = {}) -> 
 	input["name"] = options.get("name", definition.get("name", ""))
 	input["dataId"] = definition.get("id", "")
 	input.erase("currentHp")
-	input.erase("currentSp")
 	return _create(input, "boss" if str(definition.get("id", "")).begins_with("BOSS_") else "monster")
 
 static func _create(input: Dictionary, kind: String) -> Dictionary:
 	if typeof(input.get("stats")) != TYPE_DICTIONARY:
 		return {"ok": false, "error": "invalid_actor_stats"}
 	var snapshot: Dictionary = input.duplicate(true)
-	for key: String in ["currentHp", "currentSp"]:
-		var maximum: String = "maxHp" if key == "currentHp" else "maxSp"
-		if not BattleActor.integral(input["stats"].get(maximum)) or not BattleActor.integral(input.get(key, input["stats"][maximum])):
-			return {"ok": false, "error": "invalid_actor_" + key}
-		snapshot[key] = clampi(int(input.get(key, input["stats"][maximum])), 0, int(input["stats"][maximum]))
+	var stats: Dictionary = input["stats"]
+	var error: String = BattleActor.stat_error(stats)
+	if not error.is_empty():
+		return {"ok": false, "error": error}
+	var hp: Variant = input.get("currentHp", stats["maxHp"])
+	if not BattleActor.integral(hp):
+		return {"ok": false, "error": "invalid_actor_currentHp"}
+	snapshot["currentHp"] = clampi(int(hp), 0, int(stats["maxHp"]))
 	snapshot["kind"] = kind
-	snapshot["isGuarding"] = false
 	snapshot["activeEffects"] = []
 	return BattleActor.from_snapshot(snapshot)
 
@@ -48,7 +49,7 @@ static func assemble(party: Array[Dictionary], encounter: Dictionary, registry: 
 	for member: Dictionary in party:
 		var id: String = str(member.get("playerId", ""))
 		var definition: Dictionary = registry.get_player(id)
-		if definition.is_empty() or seen.has(id) or not BattleActor.integral(member.get("currentHp")) or not BattleActor.integral(member.get("currentSp")):
+		if definition.is_empty() or seen.has(id) or not BattleActor.integral(member.get("currentHp")):
 			return {"ok": false, "error": "invalid_party:" + id}
 		seen[id] = true
 		var encounter_skills: Dictionary = encounter.get("partySkills", {})
@@ -62,7 +63,6 @@ static func assemble(party: Array[Dictionary], encounter: Dictionary, registry: 
 		if passives.has(id):
 			definition["formationPassive"] = passives[id]
 		definition["currentHp"] = member["currentHp"]
-		definition["currentSp"] = member["currentSp"]
 		var created: Dictionary = create_player(definition)
 		if not created["ok"]:
 			return created

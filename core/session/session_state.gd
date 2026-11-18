@@ -79,7 +79,7 @@ func _fresh_party() -> Array[Dictionary]:
 		if definition.is_empty():
 			_fail("Unknown party definition: " + player_id)
 			return []
-		result.append({"playerId": player_id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		result.append({"playerId": player_id, "currentHp": int(definition["stats"]["maxHp"])})
 	if result.is_empty():
 		_fail("Starting party is empty")
 	return result
@@ -195,7 +195,7 @@ func _validated_party(updates: Variant, complete: bool) -> Array[Dictionary]:
 	for index: int in range(updates.size()):
 		var entry: Variant = updates[index]
 		if typeof(entry) != TYPE_DICTIONARY or typeof(entry.get("playerId")) != TYPE_STRING:
-			_fail("Party update %d requires playerId and integer currentHp/currentSp" % index)
+			_fail("Party update %d requires playerId and integer currentHp" % index)
 			return []
 		var player_id: String = entry["playerId"]
 		if player_id not in ids or seen.has(player_id):
@@ -204,8 +204,8 @@ func _validated_party(updates: Variant, complete: bool) -> Array[Dictionary]:
 		if complete and ids[index] != player_id:
 			_fail("Victory party order mismatch at index %d: %s" % [index, player_id])
 			return []
-		if not _integral(entry.get("currentHp")) or not _integral(entry.get("currentSp")):
-			_fail("Party update %s requires finite integral currentHp/currentSp" % player_id)
+		if not _integral(entry.get("currentHp")):
+			_fail("Party update %s requires finite integral currentHp" % player_id)
 			return []
 		var definition: Dictionary = _registry.get_player(player_id)
 		if definition.is_empty():
@@ -213,8 +213,7 @@ func _validated_party(updates: Variant, complete: bool) -> Array[Dictionary]:
 			return []
 		seen[player_id] = true
 		result.append({"playerId": player_id,
-			"currentHp": int(clampf(float(entry["currentHp"]), 0.0, float(definition["stats"]["maxHp"]))),
-			"currentSp": int(clampf(float(entry["currentSp"]), 0.0, float(definition["stats"]["maxSp"])))})
+			"currentHp": int(clampf(float(entry["currentHp"]), 0.0, float(definition["stats"]["maxHp"])))})
 	return result
 
 func update_party(updates: Variant) -> bool:

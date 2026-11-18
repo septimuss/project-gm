@@ -3,16 +3,13 @@ extends RefCounted
 
 var actors: Array[BattleActor] = []
 var formation: BattleFormation
-var turn_order_actor_ids: Array[String] = []
-var turn_index: int = 0
+var active_actor_id: String = ""
 var messages: Array[String] = []
 
 static func create(source_actors: Array[BattleActor]) -> Dictionary:
 	var state: BattleState = BattleState.new()
-	var ordered: Array[Dictionary] = []
 	var seen: Dictionary = {}
-	for index: int in range(source_actors.size()):
-		var actor: BattleActor = source_actors[index]
+	for actor: BattleActor in source_actors:
 		if actor == null:
 			return {"ok": false, "error": "invalid_actor"}
 		var error: String = actor.validation_error()
@@ -22,16 +19,11 @@ static func create(source_actors: Array[BattleActor]) -> Dictionary:
 			return {"ok": false, "error": "duplicate_actor:" + actor.id}
 		seen[actor.id] = true
 		state.actors.append(actor.copy())
-		ordered.append({"id": actor.id, "dex": int(actor.stats["dex"]), "index": index})
-	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["index"]) < int(b["index"]) if a["dex"] == b["dex"] else int(a["dex"]) > int(b["dex"]))
-	for entry: Dictionary in ordered:
-		state.turn_order_actor_ids.append(str(entry["id"]))
 	state.formation = BattleFormation.new(state.actors)
 	return {"ok": true, "state": state, "error": ""}
 
 static func from_snapshot(snapshot: Dictionary) -> Dictionary:
-	if typeof(snapshot.get("actors")) != TYPE_ARRAY or typeof(snapshot.get("turnOrderActorIds")) != TYPE_ARRAY or not BattleActor.integral(snapshot.get("turnIndex")) or typeof(snapshot.get("messages")) != TYPE_ARRAY:
+	if typeof(snapshot.get("actors")) != TYPE_ARRAY or typeof(snapshot.get("activeActorId")) != TYPE_STRING or typeof(snapshot.get("messages")) != TYPE_ARRAY:
 		return {"ok": false, "error": "invalid_state"}
 	var entries: Array[BattleActor] = []
 	for entry: Variant in snapshot["actors"]:
@@ -45,12 +37,7 @@ static func from_snapshot(snapshot: Dictionary) -> Dictionary:
 	if not result["ok"]:
 		return result
 	var state: BattleState = result["state"]
-	state.turn_order_actor_ids.clear()
-	for id: Variant in snapshot["turnOrderActorIds"]:
-		if typeof(id) != TYPE_STRING:
-			return {"ok": false, "error": "invalid_turn_order"}
-		state.turn_order_actor_ids.append(id)
-	state.turn_index = int(snapshot["turnIndex"])
+	state.active_actor_id = snapshot["activeActorId"]
 	for message: Variant in snapshot["messages"]:
 		if typeof(message) != TYPE_STRING:
 			return {"ok": false, "error": "invalid_messages"}
@@ -69,13 +56,8 @@ func validation_error() -> String:
 		if seen.has(actor.id):
 			return "duplicate_actor:" + actor.id
 		seen[actor.id] = true
-	var order_seen: Dictionary = {}
-	for id: String in turn_order_actor_ids:
-		if not seen.has(id) or order_seen.has(id):
-			return "invalid_turn_order"
-		order_seen[id] = true
-	if seen.size() != order_seen.size() or (not turn_order_actor_ids.is_empty() and (turn_index < 0 or turn_index >= turn_order_actor_ids.size())) or (turn_order_actor_ids.is_empty() and turn_index != 0):
-		return "invalid_turn_order"
+	if not active_actor_id.is_empty() and not seen.has(active_actor_id):
+		return "invalid_active_actor"
 	return ""
 
 func copy() -> BattleState:
@@ -83,8 +65,7 @@ func copy() -> BattleState:
 	for actor: BattleActor in actors:
 		state.actors.append(actor.copy())
 	state.formation = formation
-	state.turn_order_actor_ids = turn_order_actor_ids.duplicate()
-	state.turn_index = turn_index
+	state.active_actor_id = active_actor_id
 	state.messages = messages.duplicate()
 	return state
 
@@ -92,8 +73,7 @@ func to_snapshot() -> Dictionary:
 	var snapshots: Array[Dictionary] = []
 	for actor: BattleActor in actors:
 		snapshots.append(actor.to_snapshot())
-	return {"actors": snapshots, "turnOrderActorIds": turn_order_actor_ids.duplicate(),
-		"turnIndex": turn_index, "messages": messages.duplicate()}
+	return {"actors": snapshots, "activeActorId": active_actor_id, "messages": messages.duplicate()}
 
 func formation_bonuses(actor: BattleActor) -> Array[Dictionary]:
 	return formation.contributions(actors, actor)
@@ -108,7 +88,7 @@ func get_actor(id: String) -> BattleActor:
 	return null
 
 func get_active_actor() -> BattleActor:
-	return get_actor(turn_order_actor_ids[turn_index]) if turn_index >= 0 and turn_index < turn_order_actor_ids.size() else null
+	return get_actor(active_actor_id)
 
 func living(side: String = "all") -> Array[BattleActor]:
 	var result: Array[BattleActor] = []
@@ -138,69 +118,25 @@ func update_actor(updated: BattleActor, new_messages: Array[String] = []) -> Bat
 	return state
 
 func apply_action(result: Dictionary) -> BattleState:
-	var attacker: BattleActor = result["attackerAfter"]
-	var defender: BattleActor = result["defenderAfter"]
-	if attacker.id == defender.id:
-		defender = defender.copy()
-		defender.current_sp = attacker.current_sp
-		defender.is_guarding = attacker.is_guarding
-	var state: BattleState = update_actor(attacker)
-	return state.update_actor(defender, result["messages"])
+	return update_actor(result["defenderAfter"], result["messages"])
 
-func advance_turn() -> BattleState:
-	if not validation_error().is_empty():
-		return null
-	var state: BattleState = copy()
-	if get_result() != "in_progress" or turn_order_actor_ids.is_empty():
-		return state
-	for offset: int in range(1, turn_order_actor_ids.size() + 1):
-		var next_index: int = (turn_index + offset) % turn_order_actor_ids.size()
-		var actor: BattleActor = get_actor(turn_order_actor_ids[next_index])
-		if actor != null and actor.current_hp > 0:
-			state.turn_index = next_index
-			break
-	return state
-
-# Age the current actor once. With a timeline, the next start is scheduled separately.
-# Round-based core callers still use the original combined effect transition.
-# Additive messages contains the transition delta, after the action's messages.
-func complete_turn(definitions: Dictionary = {}, advance_initiative: bool = true) -> Dictionary:
+# Finish the timeline owner's turn while retaining its ID for presentation and follow-ups.
+func complete_turn(definitions: Dictionary = {}) -> Dictionary:
 	var error: String = BattleEffects.state_error(self, definitions)
 	if not error.is_empty():
 		return {"ok": false, "error": error}
+	var completed: BattleActor = get_active_actor()
+	if completed == null:
+		return {"ok": false, "error": "missing_attacker"}
 	var delta: Array[String] = []
 	var feedbacks: Array[Dictionary] = []
-	# A timeline action sequence may still have live follow-ups after a side falls.
-	if advance_initiative and get_result() != "in_progress":
-		return {"ok": true, "state": BattleEffects.clear_state(self), "messages": delta, "feedbacks": feedbacks}
-	var next: BattleState = copy()
-	var completed: BattleActor = get_active_actor()
-	if completed != null and completed.current_hp > 0:
+	var next: BattleState = self
+	if completed.current_hp > 0.0:
 		var end: Dictionary = BattleEffects.complete_actor(completed)
 		for id: String in end["expiredEffectIds"]:
 			delta.append("%s expired from %s." % [definitions[id]["name"], completed.name])
-		next = next.update_actor(end["actor"], delta)
-	if not advance_initiative:
-		return {"ok": true, "state": next, "messages": delta, "feedbacks": feedbacks}
-	next = next.advance_turn()
-	for transition: int in range(maxi(1, turn_order_actor_ids.size())):
-		if next.get_result() != "in_progress":
-			return {"ok": true, "state": BattleEffects.clear_state(next), "messages": delta, "feedbacks": feedbacks}
-		var active: BattleActor = next.get_active_actor()
-		if active == null:
-			return {"ok": true, "state": BattleEffects.clear_state(next), "messages": delta, "feedbacks": feedbacks}
-		var start: Dictionary = next._start_turn(active, definitions)
-		if not start["ok"]:
-			return start
-		next = start["state"]
-		delta.append_array(start["messages"])
-		feedbacks.append_array(start["feedbacks"])
-		if next.get_result() != "in_progress":
-			return {"ok": true, "state": BattleEffects.clear_state(next), "messages": delta, "feedbacks": feedbacks}
-		if next.get_active_actor().current_hp > 0:
-			return {"ok": true, "state": next, "messages": delta, "feedbacks": feedbacks}
-		next = next.advance_turn()
-	return {"ok": true, "state": BattleEffects.clear_state(next), "messages": delta, "feedbacks": feedbacks}
+		next = update_actor(end["actor"], delta)
+	return {"ok": true, "state": next, "messages": delta, "feedbacks": feedbacks}
 
 func start_turn(actor_id: String, definitions: Dictionary = {}) -> Dictionary:
 	var error: String = BattleEffects.state_error(self, definitions)
@@ -210,7 +146,7 @@ func start_turn(actor_id: String, definitions: Dictionary = {}) -> Dictionary:
 	if actor == null or actor.current_hp <= 0 or BattleEffects.is_stunned(actor, definitions) or get_result() != "in_progress":
 		return {"ok": false, "error": "ineligible_actor"}
 	var next: BattleState = copy()
-	next.turn_index = next.turn_order_actor_ids.find(actor_id)
+	next.active_actor_id = actor_id
 	return next._start_turn(actor, definitions)
 
 func _start_turn(actor: BattleActor, definitions: Dictionary) -> Dictionary:
@@ -227,7 +163,7 @@ func party_runtime() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for actor: BattleActor in actors:
 		if actor.kind == "player":
-			result.append({"playerId": actor.id, "currentHp": int(actor.current_hp) if BattleActor.integral(actor.current_hp) else actor.current_hp, "currentSp": actor.current_sp})
+			result.append({"playerId": actor.id, "currentHp": int(actor.current_hp) if BattleActor.integral(actor.current_hp) else actor.current_hp})
 	return result
 
 

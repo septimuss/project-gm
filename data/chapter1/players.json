@@ -6,11 +6,6 @@
     "level": 1,
     "stats": {
       "maxHp": 36,
-      "maxSp": 8,
-      "str": 8,
-      "vit": 7,
-      "dex": 6,
-      "int": 5,
       "atk": 10,
       "def": 5,
       "cri": 5
@@ -32,11 +27,6 @@
     "level": 1,
     "stats": {
       "maxHp": 30,
-      "maxSp": 14,
-      "str": 5,
-      "vit": 6,
-      "dex": 5,
-      "int": 8,
       "atk": 7,
       "def": 4,
       "cri": 4
@@ -56,11 +46,6 @@
     "level": 1,
     "stats": {
       "maxHp": 44,
-      "maxSp": 6,
-      "str": 7,
-      "vit": 10,
-      "dex": 4,
-      "int": 4,
       "atk": 8,
       "def": 8,
       "cri": 3

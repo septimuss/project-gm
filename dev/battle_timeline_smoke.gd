@@ -97,7 +97,7 @@ func _normal_timeline() -> void:
 	_key(KEY_ENTER)
 	_key(KEY_ENTER)
 	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 1 and battle.state.party_runtime() == party
-		and battle.state.get_actor("MON_02_1").current_hp == 26 and battle.rolls.consumed_bundles == 0,
+		and battle.state.get_actor("MON_02_1").current_hp == 26 and battle.rolls.consumed_rolls == 0,
 		"Wait uses no target, damage, SP, or combat rolls and repeated confirm is ignored")
 	await _seconds(0.2)
 	_check(battle.timeline.positions == ready_positions, "Wait presentation pauses timeline")
@@ -119,13 +119,12 @@ func _normal_timeline() -> void:
 	_check(battle.timeline.positions[actor_id] == 80.0 and battle.timeline.positions["MON_02_1"] == 50.0,
 		"enemy applies its delay once while tied allies remain ready without catch-up")
 	actor_id = battle.state.get_active_actor().id
-	var runtime: BattleActor = battle.state.get_actor(actor_id)
+	var prior_rolls: int = battle.rolls.consumed_rolls
 	var before_positions: Dictionary = battle.timeline.positions.duplicate()
 	_key(KEY_ENTER)
 	_key(KEY_ENTER)
 	_key(KEY_ENTER)
-	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 3 and battle.rolls.consumed_bundles == 0
-		and battle.state.get_actor(actor_id).current_sp == runtime.current_sp, "Attack resolves once without rolls or SP cost")
+	_check(battle.phase == Battle.Phase.ACTION_FEEDBACK and battle.executed_actions == 3 and battle.rolls.consumed_rolls == prior_rolls + 1, "Attack resolves once and consumes one critical roll")
 	_check(battle.timeline.positions == before_positions, "Attack presentation leaves positions at the crossing")
 	await _capture_timeline("attack")
 	var end: float = _time + 2.0
@@ -171,7 +170,7 @@ func _run() -> void:
 	_registry = _session.get_registry()
 	for id: String in _registry.get_party_ids():
 		var definition: Dictionary = _registry.get_player(id)
-		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"]), "currentSp": int(definition["stats"]["maxSp"])})
+		_fresh_party.append({"playerId": id, "currentHp": int(definition["stats"]["maxHp"])})
 	_check_rules()
 	await _normal_timeline()
 	print("T01 timeline smoke: %d passed, %d failed; display=%s" % [_passed, _failed, DisplayServer.get_name()])

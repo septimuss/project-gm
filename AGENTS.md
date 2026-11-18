@@ -1,7 +1,7 @@
 # project-gm Godot Development Rules
 
 ## Environment and scope
-- Project: `D:\Projects\project-gm-godot`.
+- Project: `D:\Projects\project-gm-migration`.
 - Engine: Godot 4.7.2 stable, typed GDScript.
 - Executable: `D:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
 - Renderer: Compatibility. Logical viewport: 640 x 360.

@@ -3,13 +3,6 @@ extends RefCounted
 
 const DamageConfig = preload("res://data/battle_damage_config.gd")
 # Deterministic scalar formulas for effect-free stats; no RNG or effect hooks.
-static func hit_chance(attacker_dex: int, defender_dex: int) -> int:
-	return clampi(90 - (maxi(0, defender_dex) - maxi(0, attacker_dex)), 5, 100)
-
-static func is_hit(chance: int, roll: float) -> bool:
-	return roll <= chance
-
-
 static func damage_skill_error(skill: Dictionary) -> String:
 	var kind: Variant = skill.get("damageType", "physical")
 	var deals_damage: bool = skill.get("effectKind") in ["damage", "special"]
@@ -59,11 +52,9 @@ static func profile_error(profile: Variant) -> String:
 	return ""
 
 
-static func damage(attack: float, defense: float, skill: Dictionary, outgoing: Dictionary, incoming: Dictionary, guarding: bool) -> Dictionary:
+static func damage(attack: float, defense: float, skill: Dictionary, outgoing: Dictionary, incoming: Dictionary) -> Dictionary:
 	var kind: String = skill.get("damageType", "physical")
 	var reduction: float = _group(incoming, "damageReduction", kind)
-	if guarding and kind != "fixed":
-		reduction += DamageConfig.GUARD_REDUCTION
 	var resistance: String = "normal"
 	if kind != "fixed":
 		var ratings: Dictionary = incoming.get("resistances", {})
@@ -88,7 +79,7 @@ static func damage(attack: float, defense: float, skill: Dictionary, outgoing: D
 			var defense_factor: float = DamageConfig.DEFENSE_K / (DamageConfig.DEFENSE_K + maxf(0, defense))
 			var scaled: float = base * defense_factor * maxf(0.0, 1.0 + _group(outgoing, "outgoingBonus", kind))
 			scaled *= maxf(0.0, 1.0 + _group(incoming, "incomingBonus", kind))
-			result = floorf(scaled * DamageConfig.RESISTANCE_FACTORS[resistance] * (1.0 - clampf(reduction, 0.0, 1.0)))
+			result = scaled * DamageConfig.RESISTANCE_FACTORS[resistance] * (1.0 - clampf(reduction, 0.0, 1.0))
 	return {"amount": result, "damageType": kind, "resistance": resistance, "immunityReason": immunity}
 
 

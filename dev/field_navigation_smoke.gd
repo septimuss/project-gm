@@ -171,7 +171,7 @@ func _integration_checks() -> void:
 		_check(_session.get_session_snapshot() == original, "single candidate arrows preserve location/progress")
 	await _pulse(KEY_ENTER, true)
 	_check(_session.get_session_snapshot() == original, "Enter echo does not move")
-	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12, "currentSp": 3}]), "persistent party fixture")
+	_check(_session.update_party([{"playerId": "PLAYER_01", "currentHp": 12}]), "persistent party fixture")
 	_check(_session.set_panel_reveal("FIELD_001", "P_BATTLE_03", "revealed") and _session.set_panel_cleared("FIELD_001", "P_BATTLE_03", true), "earlier progress fixture")
 	# This harness isolates movement on already revealed/cleared encounters.
 	# T07's new reveal harness owns ordinary hidden/uncleared arrival checks.

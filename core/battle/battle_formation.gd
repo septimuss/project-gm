@@ -53,8 +53,8 @@ static func passive_error(passive: Variant) -> String:
 		for slot: Variant in slots:
 			if not BattleActor.integral(slot) or int(slot) not in Config.FORMATION_SLOT_IDS:
 				return "invalid slot for " + key
-	if passive.get("stat") not in ["atk", "def", "dex", "speed"] or not BattleActor.integral(passive.get("amount")):
-		return "expected ATK, DEF, DEX, or SPEED and a flat integer amount"
+	if passive.get("stat") not in ["atk", "def", "speed"] or not BattleActor.integral(passive.get("amount")):
+		return "expected ATK, DEF, or SPEED and a flat integer amount"
 	if passive.has("recipientClass") and (typeof(passive["recipientClass"]) != TYPE_STRING or not Roles.CLASS_SP.has(passive["recipientClass"])):
 		return "invalid recipient class"
 	return ""
