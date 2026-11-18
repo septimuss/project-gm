@@ -1,0 +1,76 @@
+[
+  {
+    "id": "PLAYER_01",
+    "name": "Test Hero",
+    "spRole": "supporter",
+    "level": 1,
+    "stats": {
+      "maxHp": 36,
+      "maxSp": 8,
+      "str": 8,
+      "vit": 7,
+      "dex": 6,
+      "int": 5,
+      "atk": 10,
+      "def": 5,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_04",      
+      "S_08",
+      "S_09",
+      "S_10",
+      "S_11"
+    ],
+    "battleSpriteKey": "battle_actor_player_01"
+  },
+  {
+    "id": "PLAYER_02",
+    "name": "Test Cleric",
+    "spRole": "healer",
+    "level": 1,
+    "stats": {
+      "maxHp": 30,
+      "maxSp": 14,
+      "str": 5,
+      "vit": 6,
+      "dex": 5,
+      "int": 8,
+      "atk": 7,
+      "def": 4,
+      "cri": 4
+    },
+    "skillIds": [
+      "S_00",
+      "S_02",
+      "S_05",
+      "S_12"
+    ],
+    "battleSpriteKey": "battle_actor_player_02"
+  },
+  {
+    "id": "PLAYER_03",
+    "name": "Test Guard",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 44,
+      "maxSp": 6,
+      "str": 7,
+      "vit": 10,
+      "dex": 4,
+      "int": 4,
+      "atk": 8,
+      "def": 8,
+      "cri": 3
+    },
+    "skillIds": [
+      "S_00",
+      "S_08",
+      "S_09",
+      "S_10"
+    ],
+    "battleSpriteKey": "battle_actor_player_03"
+  }
+]

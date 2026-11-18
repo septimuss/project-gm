@@ -1,0 +1,741 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/dev/asset_preview.gd" id="1_script"]
+
+[node name="AssetPreview" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Heading" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 624.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+text = "ASSET VERIFICATION"
+vertical_alignment = 1
+
+[node name="PageLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 38.0
+offset_right = 624.0
+offset_bottom = 62.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 14
+text = "Page 1 / 4 - Field samples"
+vertical_alignment = 1
+
+[node name="Pages" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="FieldSamples" type="Control" parent="Pages"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="NativeNote" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 624.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Native-size samples on a contrasting background. No artwork was resized."
+vertical_alignment = 1
+
+[node name="TileBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 104.0
+offset_right = 68.0
+offset_bottom = 152.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Tile" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 104.0
+offset_right = 68.0
+offset_bottom = 152.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/tiles/test/field_tile_test_grass_01.png"
+
+[node name="TileCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 104.0
+offset_right = 216.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Grass tile\n48 x 48 -> 48 x 48"
+vertical_alignment = 1
+
+[node name="HiddenPanelBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 228.0
+offset_top = 104.0
+offset_right = 276.0
+offset_bottom = 152.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="HiddenPanel" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 228.0
+offset_top = 104.0
+offset_right = 276.0
+offset_bottom = 152.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/field_panel_hidden_question.png"
+
+[node name="HiddenPanelCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 104.0
+offset_right = 424.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Hidden panel\n48 x 48 -> 48 x 48"
+vertical_alignment = 1
+
+[node name="RevealedPanelBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 436.0
+offset_top = 104.0
+offset_right = 484.0
+offset_bottom = 152.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="RevealedPanel" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 436.0
+offset_top = 104.0
+offset_right = 484.0
+offset_bottom = 152.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/field_panel_battle.png"
+
+[node name="RevealedPanelCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 496.0
+offset_top = 104.0
+offset_right = 632.0
+offset_bottom = 160.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Battle panel\n48 x 48 -> 48 x 48"
+vertical_alignment = 1
+
+[node name="LineBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 198.0
+offset_right = 68.0
+offset_bottom = 246.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Line" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 198.0
+offset_right = 68.0
+offset_bottom = 246.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/lines/field_line_ne.png"
+
+[node name="LineCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 198.0
+offset_right = 216.0
+offset_bottom = 254.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "NE line\n48 x 48 -> 48 x 48"
+vertical_alignment = 1
+
+[node name="PCMarkerBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 228.0
+offset_top = 198.0
+offset_right = 268.0
+offset_bottom = 238.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="PCMarker" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 228.0
+offset_top = 198.0
+offset_right = 268.0
+offset_bottom = 238.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/actors/field_pc_marker.png"
+
+[node name="PCMarkerCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 288.0
+offset_top = 198.0
+offset_right = 424.0
+offset_bottom = 254.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "PC marker\n40 x 40 -> 40 x 40"
+vertical_alignment = 1
+
+[node name="CursorBackdrop" type="ColorRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 436.0
+offset_top = 198.0
+offset_right = 484.0
+offset_bottom = 246.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Cursor" type="TextureRect" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 436.0
+offset_top = 198.0
+offset_right = 484.0
+offset_bottom = 246.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/cursors/field_cursor_select.png"
+
+[node name="CursorCaption" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 496.0
+offset_top = 198.0
+offset_right = 632.0
+offset_bottom = 254.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Selection cursor\n48 x 48 -> 48 x 48"
+vertical_alignment = 1
+
+[node name="PanelNote" type="Label" parent="Pages/FieldSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 284.0
+offset_right = 624.0
+offset_bottom = 308.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 11
+text = "Panel files are 48 x 48; PC marker is 40 x 40. Dimensions are intrinsic -> display."
+vertical_alignment = 1
+
+[node name="RevealFrames" type="Control" parent="Pages"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+visible = false
+
+[node name="RevealNote" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 624.0
+offset_bottom = 100.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "All seven battle reveal textures, in order. Static samples only."
+vertical_alignment = 1
+
+[node name="Frame01Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 124.0
+offset_right = 68.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame01" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 124.0
+offset_right = 68.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_01.png"
+
+[node name="Caption01" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 20.0
+offset_top = 180.0
+offset_right = 98.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 01\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame02Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 106.0
+offset_top = 124.0
+offset_right = 154.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame02" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 106.0
+offset_top = 124.0
+offset_right = 154.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_02.png"
+
+[node name="Caption02" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 106.0
+offset_top = 180.0
+offset_right = 184.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 02\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame03Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 124.0
+offset_right = 240.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame03" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 124.0
+offset_right = 240.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_03.png"
+
+[node name="Caption03" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 180.0
+offset_right = 270.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 03\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame04Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 278.0
+offset_top = 124.0
+offset_right = 326.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame04" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 278.0
+offset_top = 124.0
+offset_right = 326.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_04.png"
+
+[node name="Caption04" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 278.0
+offset_top = 180.0
+offset_right = 356.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 04\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame05Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 124.0
+offset_right = 412.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame05" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 124.0
+offset_right = 412.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_05.png"
+
+[node name="Caption05" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 364.0
+offset_top = 180.0
+offset_right = 442.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 05\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame06Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 124.0
+offset_right = 498.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame06" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 124.0
+offset_right = 498.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_06.png"
+
+[node name="Caption06" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 180.0
+offset_right = 528.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 06\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="Frame07Backdrop" type="ColorRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 536.0
+offset_top = 124.0
+offset_right = 584.0
+offset_bottom = 172.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Frame07" type="TextureRect" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 536.0
+offset_top = 124.0
+offset_right = 584.0
+offset_bottom = 172.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/field/panels/reveal/battle/field_panel_reveal_battle_07.png"
+
+[node name="Caption07" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 536.0
+offset_top = 180.0
+offset_right = 614.0
+offset_bottom = 232.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Frame 07\n48 x 48\nnative"
+vertical_alignment = 1
+
+[node name="AlphaNote" type="Label" parent="Pages/RevealFrames"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 268.0
+offset_right = 624.0
+offset_bottom = 300.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "The contrasting backing exposes transparency and edge pixels."
+vertical_alignment = 1
+
+[node name="BattleSamples" type="Control" parent="Pages"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+visible = false
+
+[node name="BattleNote" type="Label" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 624.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Background is fitted with preserved aspect. Actor and UI are native-size."
+vertical_alignment = 1
+
+[node name="BattleBackgroundBackdrop" type="ColorRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 100.0
+offset_right = 336.0
+offset_bottom = 280.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="BattleBackground" type="TextureRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 100.0
+offset_right = 336.0
+offset_bottom = 280.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/battle/backgrounds/battle_bg_forest_01.png"
+
+[node name="BackgroundCaption" type="Label" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 284.0
+offset_right = 336.0
+offset_bottom = 312.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Forest: 640 x 360 -> 320 x 180 (fit)"
+vertical_alignment = 1
+
+[node name="ActorBackdrop" type="ColorRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 352.0
+offset_top = 100.0
+offset_right = 472.0
+offset_bottom = 220.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="Actor" type="TextureRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 352.0
+offset_top = 100.0
+offset_right = 472.0
+offset_bottom = 220.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/battle/players/battle_actor_player_01.png"
+
+[node name="ActorCaption" type="Label" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 352.0
+offset_top = 230.0
+offset_right = 472.0
+offset_bottom = 294.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Player 01\n120 x 120\nnative"
+vertical_alignment = 1
+
+[node name="SkillPanelBackdrop" type="ColorRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 496.0
+offset_top = 100.0
+offset_right = 624.0
+offset_bottom = 196.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="SkillPanel" type="TextureRect" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 496.0
+offset_top = 100.0
+offset_right = 624.0
+offset_bottom = 196.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/ui/battle_skill_panel.PNG"
+
+[node name="UICaption" type="Label" parent="Pages/BattleSamples"]
+layout_mode = 0
+offset_left = 496.0
+offset_top = 208.0
+offset_right = 624.0
+offset_bottom = 292.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Skill panel (.PNG)\n128 x 96\nnative"
+vertical_alignment = 1
+
+[node name="Fonts" type="Control" parent="Pages"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+visible = false
+
+[node name="FontNote" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 624.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "English samples only. Source Silver usage is 8-10 px; appearance needs GUI review."
+vertical_alignment = 1
+
+[node name="Silver8" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 100.0
+offset_right = 624.0
+offset_bottom = 124.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 8
+text = "Silver 8 px: PROJECT-GM / HP 120 / Skill ready"
+vertical_alignment = 1
+metadata/asset_path = "res://assets/fonts/Silver.ttf"
+
+[node name="Silver10" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 128.0
+offset_right = 624.0
+offset_bottom = 152.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 10
+text = "Silver 10 px: PROJECT-GM / HP 120 / Skill ready"
+vertical_alignment = 1
+metadata/asset_path = "res://assets/fonts/Silver.ttf"
+
+[node name="Silver16" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 156.0
+offset_right = 624.0
+offset_bottom = 184.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "Silver 16 px: PROJECT-GM / HP 120 / Skill ready"
+vertical_alignment = 1
+metadata/asset_path = "res://assets/fonts/Silver.ttf"
+
+[node name="Default16" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 188.0
+offset_right = 624.0
+offset_bottom = 216.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "Default 16 px: PROJECT-GM / HP 120 / Skill ready"
+vertical_alignment = 1
+
+[node name="GlyphAtlasBackdrop" type="ColorRect" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 236.0
+offset_right = 112.0
+offset_bottom = 275.0
+mouse_filter = 2
+color = Color(0.28, 0.35, 0.42, 1)
+
+[node name="GlyphAtlas" type="TextureRect" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 236.0
+offset_right = 112.0
+offset_bottom = 275.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+metadata/asset_path = "res://assets/fonts/battle_font_6x13.png"
+
+[node name="AtlasCaption" type="Label" parent="Pages/Fonts"]
+layout_mode = 0
+offset_left = 128.0
+offset_top = 228.0
+offset_right = 624.0
+offset_bottom = 304.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Glyph atlas: 96 x 39 -> 96 x 39 (native)\n6 x 13 cells; texture sample only, not a working bitmap font.\nExact battle text reproduction belongs to T12."
+vertical_alignment = 1
+
+[node name="KeyHints" type="Label" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 316.0
+offset_right = 404.0
+offset_bottom = 344.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Left / Right: pages    Escape: Title"
+vertical_alignment = 1
+
+[node name="LoadStatus" type="Label" parent="."]
+layout_mode = 0
+offset_left = 408.0
+offset_top = 316.0
+offset_right = 624.0
+offset_bottom = 344.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 12
+text = "Resources: checking..."
+vertical_alignment = 1
+horizontal_alignment = 2

@@ -1,8 +1,0 @@
-export const BATTLE_PIXEL_FONT_KEY = "battle_font_6x13";
-export const BATTLE_PIXEL_FONT_CHARS =
-  " 0123456789+-/ABCDEFGHIJKLMNOPQRSTUVWXYZ:!?.";
-export const BATTLE_PIXEL_FONT_FRAME_WIDTH = 6;
-export const BATTLE_PIXEL_FONT_FRAME_HEIGHT = 13;
-export const BATTLE_PIXEL_FONT_LETTER_SPACING = 0;
-export const BATTLE_PIXEL_FONT_DEFAULT_TINT = 0xffffff;
-export const SILVER_FONT_KEY = "Silver";

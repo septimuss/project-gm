@@ -1,50 +1,34 @@
-# project-gm Development Rules
+# project-gm Godot Development Rules
 
-## Stack
-- TypeScript
-- Phaser 3
-- Vite
-- Single-player web RPG
-- Do not use Phaser 4 APIs unless explicitly requested.
-- Do not add React, Vue, Svelte, or other UI frameworks unless explicitly requested.
-
-## Project Direction
-- The first milestone is Chapter 1 vertical slice.
-- The current scenario, title, and concept may change during development.
-- Use `project-gm` as the development project name.
-- Network battle, PvP, ranking, betting, channels, and multiplayer systems are completely excluded.
+## Environment and scope
+- Project: `D:\Projects\project-gm-godot`.
+- Engine: Godot 4.7.2 stable, typed GDScript.
+- Executable: `D:\Godot\Godot_v4.7.2-stable_win64_console.exe`.
+- Renderer: Compatibility. Logical viewport: 640 x 360.
+- This is a single-player RPG. Multiplayer, PvP, rankings, betting, and channels are excluded.
+- Preserve the Phaser reference at `D:\Projects\project-gm`; do not modify it during migration.
+- Do not install tools or export templates, change PATH, or substitute the engine.
 
 ## Architecture
-- Phaser Scenes handle rendering, input, scene transitions, and presentation.
-- Game rules must be implemented in `src/core`.
-- Data must be loaded from JSON files or typed data modules.
-- Do not hardcode monster, skill, item, equipment, or map data inside Phaser scenes.
-- Keep battle, field, summon, inventory, and save logic independent from Phaser whenever possible.
-- Prefer pure TypeScript functions for rules that can be tested without rendering.
+- Native scenes and their scripts live in `scenes/<screen>/`; scenes own rendering, input, and presentation.
+- Future game rules belong in `core/` and must remain independent of UI nodes.
+- Future static definitions belong in `data/`; keep them separate from mutable gameplay state.
+- Add `assets/`, `data/`, and `core/` only when their migration tasks begin.
+- Preserve source definition IDs, including MON_01, BOSS_01, S_00, IT_00, W_00, D_00, and A_00.
+- Session-state ownership and full scene routing belong to T04. Do not introduce competing globals or Autoloads before then.
+- T01 uses direct scene changes with explicit scene-path constants and local transition guards.
+- Use semantic Input Map actions, ignore key echo, and handle accepted input.
+- Prefer scene-authored layouts, small typed scripts, and no additional frameworks.
 
-## Folder Rules
-- `src/scenes`: Phaser scene classes.
-- `src/game`: game config, constants, scene keys, global settings.
-- `src/core`: game systems and rules.
-- `src/data`: JSON data and data schemas.
-- `src/ui`: reusable Phaser UI components.
-- `public/assets`: images, audio, fonts, and other runtime assets.
-- `docs`: design notes and implementation plans.
-
-## Naming Rules
-- Monster IDs use `MON_01` format.
-- Boss IDs use `BOSS_01` format.
-- Skill IDs use `S_00` format.
-- Item IDs use `IT_00` format.
-- Weapon IDs use `W_00` format.
-- Armor IDs use `D_00` format.
-- Accessory IDs use `A_00` format.
-- Scene keys must be defined in `src/game/SceneKeys.ts`.
-
-## Codex Rules
-- Prefer small, reviewable changes.
-- Do not modify unrelated files.
-- Do not refactor architecture unless explicitly requested.
-- List changed files after every task.
-- Include a short test procedure after code changes.
-- Preserve existing project structure.
+## Workflow
+- Use English identifiers, paths, comments, runtime strings, and documentation, saved as UTF-8.
+- Make small, reviewable changes. Preserve unrelated work and existing structure.
+- Report results in Korean, listing authored changes and a short test procedure.
+- Validate engine version and flags; import first, then run each affected scene.
+- Inspect logs as well as exit codes. Fix introduced parser/runtime errors and review warnings.
+- Distinguish headless checks from GUI, physical keyboard, held-key, and resize checks.
+- Preserve .gd.uid sidecars; do not track .godot caches.
+- Do not initialize, relocate, or delete a Git repository.
+- Do not stage, commit, tag, or push. Do not run git add, git commit, git tag, or git push.
+- Do not spawn additional agents for T01.
+- Stop after T01; gameplay and asset migration require a later task.
