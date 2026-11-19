@@ -33,6 +33,16 @@ static func resolve_due(state: BattleState, now: float, definitions: Dictionary)
 				continue
 			var id: String = effect["effectId"]
 			var definition: Dictionary = definitions[id]
+			if definition.has("intervalHeal"):
+				var heal: Dictionary = definition["intervalHeal"]
+				effect["nextTickAt"] = due + float(heal["seconds"])
+				var healed: float = minf(float(heal["amount"]), float(actor.stats["maxHp"]) - actor.current_hp)
+				if healed > 0.0:
+					actor.current_hp += healed
+					var amount_text: String = str(int(healed)) if BattleActor.integral(healed) else str(healed)
+					messages.append("%s recovered %s HP from %s." % [actor.name, amount_text, definition["name"]])
+					feedbacks.append({"kind": "heal", "targetActorId": actor.id, "value": healed})
+				continue
 			var source: BattleActor = next.get_actor(effect["sourceActorId"])
 			var output: Dictionary = BattleResolver.periodic_damage(source, actor, definition, definitions, next.formation_stats(actor))
 			if not output["ok"]:

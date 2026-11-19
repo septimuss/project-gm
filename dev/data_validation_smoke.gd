@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Registry = preload("res://data/data_registry.gd")
+const RecoveryFixture = preload("res://dev/battle_regeneration_cleanse_fixture.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -258,6 +259,7 @@ func _run() -> void:
 			"startPanelId": "P_START", "tileLayers": baseline["fields"][0]["tileLayers"],
 			"layoutPath": "res://data/field/fields/FIELD_001.layout.json"}), ["fieldId", "does not match"])
 
+	_recovery_validation(registry, baseline)
 	_check(registry.load_and_validate(), "real dataset restored after fixtures")
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var expected_path: String = _argument(args, "--source-baseline")
@@ -273,6 +275,48 @@ func _run() -> void:
 			output.store_string(JSON.stringify(registry.get_dataset_snapshot(), "  ", true, true))
 			output.close()
 	_finish()
+
+func _recovery_validation(registry: DataRegistry, baseline: Dictionary) -> void:
+	var valid: Dictionary = RecoveryFixture.dataset(baseline)
+	_check(registry.load_from_dataset(valid), "regeneration and both cleanse definitions load in isolation")
+	var regeneration: Dictionary = registry.get_battle_effect("regeneration")
+	var group: Dictionary = registry.get_skill("S_902")
+	var definitions: Dictionary = BattleEffects.from_registry(registry)
+	_check(BattleEffects.definition_error(regeneration).is_empty()
+		and BattleResolver.skill_capability(group, definitions)["ok"], "registry and runtime accept the same definitions")
+
+	for rule: Variant in [null, [], {}, {"seconds": 1}, {"seconds": 1, "amount": 8, "extra": true},
+			{"seconds": 0, "amount": 8}, {"seconds": INF, "amount": 8}, {"seconds": -1, "amount": 8},
+			{"seconds": 1, "amount": 0}, {"seconds": 1, "amount": 1.5}, {"seconds": 1, "amount": NAN},
+			{"seconds": 1, "amount": true}]:
+		var invalid: Dictionary = valid.duplicate(true)
+		var effect: Dictionary = invalid["battle_effects"][-1]
+		effect["intervalHeal"] = rule
+		var label: String = "invalid interval heal %s" % str(rule)
+		_expect_invalid(registry, valid, invalid, label, ["regeneration", "invalid_interval_heal"])
+		_check(BattleEffects.definition_error(effect) == "invalid_interval_heal", "runtime rejects " + label)
+
+	var untimed: Dictionary = valid.duplicate(true)
+	untimed["battle_effects"][-1].erase("durationSeconds")
+	untimed["battle_effects"][-1]["defaultDurationTurns"] = 4
+	_expect_invalid(registry, valid, untimed, "turn-based interval heal", ["durationSeconds", "intervalHeal"])
+	var harmful: Dictionary = valid.duplicate(true)
+	harmful["battle_effects"][-1]["category"] = "status"
+	_expect_invalid(registry, valid, harmful, "regeneration on a status", ["interval_heal_requires_buff"])
+	var combined: Dictionary = valid.duplicate(true)
+	combined["battle_effects"][-1]["intervalDamage"] = {"seconds": 1, "base": 5, "type": "fire"}
+	_expect_invalid(registry, valid, combined, "shared heal and damage cursor", ["without_interval_damage"])
+
+	for power: Variant in [0, 3]:
+		var invalid: Dictionary = valid.duplicate(true)
+		var skill: Dictionary = invalid["skills"][-1]
+		var label: String = "omitted cleanse power" if power == 0 else "numeric cleanse power"
+		if power == 0:
+			skill.erase("power")
+		else:
+			skill["power"] = power
+		_expect_invalid(registry, valid, invalid, label, ["S_903", "power"])
+		_check(BattleResolver.skill_capability(skill, definitions)["error"] == "invalid_power", "runtime rejects " + label)
 
 func _expect_invalid(registry: DataRegistry, baseline: Dictionary, fixture: Dictionary, label: String, tokens: Array[String]) -> void:
 	_check(registry.load_from_dataset(baseline), "seed valid dataset before " + label)

@@ -5,7 +5,7 @@ const DamageConfig = preload("res://data/battle_damage_config.gd")
 const ElementConfig = preload("res://data/battle_element_config.gd")
 
 static func skill_capability(skill: Dictionary, definitions: Dictionary = {}) -> Dictionary:
-	if skill.get("effectKind", "") not in ["damage", "heal", "special", "buff", "debuff", "application"]:
+	if skill.get("effectKind", "") not in ["damage", "heal", "special", "buff", "debuff", "application", "cleanse"]:
 		return {"ok": false, "error": "unsupported_effect"}
 	for key: String in ["id", "name", "target"]:
 		if typeof(skill.get(key)) != TYPE_STRING or str(skill[key]).is_empty():
@@ -18,6 +18,8 @@ static func skill_capability(skill: Dictionary, definitions: Dictionary = {}) ->
 	if skill.has("partySpCost") or not BattleActor.integral(skill.get("spCost")) or int(skill["spCost"]) < 0 or (activation != "battle" and int(skill["spCost"]) != 0):
 		return {"ok": false, "error": "invalid_cost"}
 	if not skill.has("power") or (skill["power"] != null and (typeof(skill["power"]) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(skill["power"])))):
+		return {"ok": false, "error": "invalid_power"}
+	if skill["effectKind"] == "cleanse" and skill["power"] != null:
 		return {"ok": false, "error": "invalid_power"}
 	if skill.has("targetRow") and skill["targetRow"] not in BattleTargeting.ROW_POLICIES:
 		return {"ok": false, "error": "invalid_target_row"}
@@ -125,6 +127,8 @@ static func resolve(attacker_input: BattleActor, defender_input: BattleActor, sk
 		messages.append_array(hit["messages"])
 		feedbacks.append_array(hit["feedbacks"])
 		_record_hp_loss(events, hit, defender_after)
+	elif kind == "cleanse" and defender_after.current_hp > 0.0:
+		_cleanse(defender_after, definitions, messages, feedbacks)
 	var effect_id: Variant = skill.get("appliedEffectId", "")
 	if defender_after.current_hp > 0.0 and effect_id not in [null, ""]:
 		_apply_status(gate, skill, definitions[effect_id], attacker.id, battle_seconds, -1.0, messages, feedbacks)
@@ -147,6 +151,22 @@ static func resolve(attacker_input: BattleActor, defender_input: BattleActor, sk
 		"outcome": outcome,
 		"damage": damage, "healed": healed, "hpDelta": defender_after.current_hp - defender_before.current_hp,
 		"damageType": damage_type, "immunityReason": immunity_reason, "messages": messages, "feedbacks": feedbacks, "events": events}
+
+static func _cleanse(target: BattleActor, definitions: Dictionary, messages: Array[String], feedbacks: Array[Dictionary]) -> void:
+	var retained: Array[Dictionary] = []
+	var removed: PackedStringArray = []
+	for effect: Dictionary in target.active_effects:
+		var definition: Dictionary = definitions[effect["effectId"]]
+		if definition["category"] in ["debuff", "status"]:
+			removed.append(definition["name"])
+		else:
+			retained.append(effect)
+	target.active_effects = retained
+	if removed.is_empty():
+		messages.append("%s has no effects to cleanse." % target.name)
+	else:
+		messages.append("%s was cleansed of %s." % [target.name, ", ".join(removed)])
+		feedbacks.append({"kind": "cleanse", "targetActorId": target.id})
 
 static func _record_hp_loss(events: Array[Dictionary], hit: Dictionary, defender: BattleActor) -> void:
 	if float(hit["loss"]) > 0.0:

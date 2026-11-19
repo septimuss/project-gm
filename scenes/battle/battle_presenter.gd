@@ -384,6 +384,7 @@ func _adopt_event(event: Dictionary) -> void:
 			"heal":
 				text = "+" + value
 				color = Color("#55d982")
+			"cleanse": text = "CLEANSED"
 			"immune": text = "IMMUNE"
 			"element": text = "%s X%s" % [str(feedback["element"]).to_upper(), value]
 			"reaction": text = str(feedback["element"]).to_upper() + " REPULSION"

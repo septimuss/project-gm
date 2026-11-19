@@ -252,9 +252,11 @@ func _validate_skill(record: Dictionary, context: String, effects: Dictionary, s
 	if record.has("timelineShift"):
 		_number(record["timelineShift"], context, "timelineShift")
 	_enum(record, "target", ["enemy_one", "enemy_all", "ally_one", "ally_all", "self"], context)
-	_enum(record, "effectKind", ["damage", "heal", "buff", "debuff", "special", "application"], context)
+	_enum(record, "effectKind", ["damage", "heal", "buff", "debuff", "special", "application", "cleanse"], context)
 	if not record.has("power"):
 		_error(context, "power", "required numeric-or-null key is omitted")
+	elif record["power"] != null and record.get("effectKind") == "cleanse":
+		_error(context, "power", "cleanse requires null")
 	elif record["power"] != null:
 		_number(record["power"], context, "power")
 	if record.has("targetRow"):
@@ -273,7 +275,6 @@ func _validate_skill(record: Dictionary, context: String, effects: Dictionary, s
 	elif record.has("appliedElement"):
 		var reaction: Dictionary = BattleResolver.ElementConfig.REACTIONS[record["appliedElement"]]
 		_reference(reaction["status"], effects, context, "reaction.status")
-	# The source type permits null for every effect kind; preserve its later consumer defaults.
 	_optional_string(record, "effectKey", context)
 	if record.has("appliedEffectId"):
 		_reference(record["appliedEffectId"], effects, context, "appliedEffectId", true)

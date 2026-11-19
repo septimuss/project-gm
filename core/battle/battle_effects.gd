@@ -39,12 +39,12 @@ static func definition_error(definition: Dictionary) -> String:
 			if key not in ["kind", "percent"]:
 				return "unsupported_periodic_effect"
 	for key: Variant in definition:
-		if key not in ["id", "name", "description", "category", "defaultDurationTurns", "stackPolicy", "iconTextureKey", "statModifiers", "startOfTurn", "durationSeconds", "intervalDamage", "speedPercent", "incomingBonus", "stun", "blocks", "charges", "resistanceShift"]:
+		if key not in ["id", "name", "description", "category", "defaultDurationTurns", "stackPolicy", "iconTextureKey", "statModifiers", "startOfTurn", "durationSeconds", "intervalDamage", "intervalHeal", "speedPercent", "incomingBonus", "stun", "blocks", "charges", "resistanceShift"]:
 			return "unsupported_effect_mechanic:" + str(key)
 	return ""
 
 static func _timed_definition_error(definition: Dictionary) -> String:
-	for field: String in ["intervalDamage", "speedPercent", "incomingBonus", "stun", "blocks", "resistanceShift"]:
+	for field: String in ["intervalDamage", "intervalHeal", "speedPercent", "incomingBonus", "stun", "blocks", "resistanceShift"]:
 		if definition.has(field) and not definition.has("durationSeconds"):
 			return "timed field requires durationSeconds: " + field
 	if definition.has("speedPercent") and not _number_in(definition["speedPercent"], -1.0, INF):
@@ -57,6 +57,12 @@ static func _timed_definition_error(definition: Dictionary) -> String:
 		var tick: Variant = definition["intervalDamage"]
 		if typeof(tick) != TYPE_DICTIONARY or not _number_in(tick.get("seconds"), 0.0, INF) or float(tick["seconds"]) <= 0.0 or not _number_in(tick.get("base"), 0.0, INF) or tick.get("type") not in DamageConfig.TYPED_DAMAGE:
 			return "invalid_interval_damage"
+	if definition.has("intervalHeal"):
+		if definition["category"] != "buff" or definition.has("intervalDamage"):
+			return "interval_heal_requires_buff_without_interval_damage"
+		var tick: Variant = definition["intervalHeal"]
+		if typeof(tick) != TYPE_DICTIONARY or tick.size() != 2 or not _number_in(tick.get("seconds"), 0.0, INF) or float(tick["seconds"]) <= 0.0 or not BattleActor.integral(tick.get("amount")) or float(tick["amount"]) <= 0.0:
+			return "invalid_interval_heal"
 	if definition.has("blocks"):
 		var rule: Variant = definition["blocks"]
 		if typeof(rule) != TYPE_DICTIONARY or rule.get("consume") not in ["never", "on_block"]:
@@ -65,7 +71,7 @@ static func _timed_definition_error(definition: Dictionary) -> String:
 			return "invalid_block_kinds"
 		if not _valid_list(rule.get("damageTypes", []), DamageConfig.DAMAGE_TYPES):
 			return "invalid_block_damage_types"
-		if not _valid_list(rule.get("skillKinds", []), ["damage", "heal", "special", "buff", "debuff", "application", "reaction", "periodic"]):
+		if not _valid_list(rule.get("skillKinds", []), ["damage", "heal", "special", "buff", "debuff", "application", "cleanse", "reaction", "periodic"]):
 			return "invalid_block_skill_kinds"
 		if rule["consume"] == "on_block" and not definition.has("charges"):
 			return "block_requires_charges"
@@ -104,7 +110,7 @@ static func actor_error(actor: BattleActor, definitions: Dictionary) -> String:
 		error = definition_error(definition)
 		if not error.is_empty() or definition["id"] != id:
 			return error if not error.is_empty() else "effect_id_mismatch:" + id
-		if effect.has("expiresAt") != definition.has("durationSeconds") or effect.has("nextTickAt") != definition.has("intervalDamage") or effect.has("charges") != definition.has("charges"):
+		if effect.has("expiresAt") != definition.has("durationSeconds") or effect.has("nextTickAt") != (definition.has("intervalDamage") or definition.has("intervalHeal")) or effect.has("charges") != definition.has("charges"):
 			return "effect_instance_mismatch:" + id
 	return ""
 
@@ -131,8 +137,9 @@ static func apply(actor: BattleActor, definition: Dictionary, source_id: String,
 	var replacement: Dictionary = {"effectId": definition["id"], "sourceActorId": source_id}
 	if definition.has("durationSeconds"):
 		replacement["expiresAt"] = now + (float(definition["durationSeconds"]) if duration < 0.0 else duration)
-		if definition.has("intervalDamage"):
-			replacement["nextTickAt"] = now + float(definition["intervalDamage"]["seconds"])
+		var interval: Dictionary = definition.get("intervalHeal", definition.get("intervalDamage", {}))
+		if not interval.is_empty():
+			replacement["nextTickAt"] = now + float(interval["seconds"])
 	else:
 		replacement["remainingTurns"] = int(definition["defaultDurationTurns"])
 	if definition.has("charges"):

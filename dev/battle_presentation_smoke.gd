@@ -2,6 +2,7 @@ extends "res://dev/battle_ui_smoke.gd"
 const Pixel = preload("res://scenes/battle/battle_pixel_text.gd")
 const Presenter = preload("res://scenes/battle/battle_presenter.gd")
 const Layout = preload("res://scenes/battle/battle_layout.gd")
+const RecoveryFixture = preload("res://dev/battle_regeneration_cleanse_fixture.gd")
 class MissingResources extends Presenter:
 	func _texture_path(key: String, path: String) -> Texture2D:
 		if key in ["battle_font_6x13", "battle_bg_forest_01", "battle_cursor_target", "battle_command_panel", "battle_skill_panel", "battle_result_panel", "battle_actor_player_01"]:
@@ -239,6 +240,75 @@ func _effects_and_feedback() -> void:
 
 	completed_sections.append("_effects_and_feedback")
 
+func _recovery_presentation() -> void:
+	var snapshot: Dictionary = _active_snapshot()
+	var caster_id: String = "PLAYER_01"
+	var target_id: String = "PLAYER_02"
+	snapshot["actors"][0]["skillIds"].append("S_903")
+	var target: BattleActor = BattleState.from_snapshot(snapshot)["state"].get_actor(target_id)
+	target.current_hp = float(target.stats["maxHp"]) - 3.0
+	var registry: DataRegistry = _session.get_registry()
+	var definitions: Dictionary = BattleEffects.from_registry(registry)
+	for id: String in ["defense_down", "poison", "shock"]:
+		target = BattleEffects.apply(target, definitions[id], caster_id)["actor"]
+	_set_actor(snapshot, target_id, {"currentHp": target.current_hp, "activeEffects": target.active_effects})
+	var battle: Node = await _fixture(snapshot, _bundles(), {"ally_sp": 10, "ready_next": [target_id]})
+	if battle == null:
+		return
+	var fixture_registry: DataRegistry = DataRegistry.new()
+	if not fixture_registry.load_from_dataset(RecoveryFixture.dataset(registry.get_dataset_snapshot())):
+		_check(false, "recovery scene fixture registry: " + str(fixture_registry.get_errors()))
+		return
+	battle.registry = fixture_registry
+	battle.effect_definitions = BattleEffects.from_registry(fixture_registry)
+	target = BattleEffects.apply(target, battle.effect_definitions["regeneration"], caster_id)["actor"]
+	battle.state = battle.state.update_actor(target)
+	battle._refresh()
+	_check(battle.view.actors[target_id].effect_ids == ["regeneration", "defense_down", "poison", "shock"],
+		"scene shows the initial regeneration and harmful indicators")
+	_skill_select(battle, "S_903")
+	_check(battle.phase == Battle.Phase.TARGET_SELECT and battle.selectable_ids() == [caster_id, target_id, "PLAYER_03"],
+		"single cleanse opens the normal target cursor and allows a stunned ally")
+	_key(KEY_DOWN)
+	var before: float = battle.timeline.elapsed_seconds
+	var positions: Dictionary = battle.timeline.positions.duplicate()
+	await _seconds(0.1)
+	_check(battle.timeline.elapsed_seconds == before and battle.timeline.positions == positions,
+		"target selection pauses the regeneration clock")
+	_key(KEY_ENTER)
+	_check(battle.view.actors[target_id].effect_ids == ["regeneration"]
+		and battle.view.actors[target_id].hp_text.text == "%d/%d" % [target.current_hp, target.stats["maxHp"]]
+		and battle.view.last_feedback.size() == 1 and battle.view.last_feedback[0]["actorId"] == target_id
+		and _floating_text(battle) == "CLEANSED" and battle.view.impact_count == 0, "cleanse updates indicators immediately with one floating message and no HP or camera effect")
+	var emitted: int = battle.view.emitted_count
+	battle._refresh()
+	_check(battle.view.emitted_count == emitted, "redrawing the same action does not repeat the cleanse popup")
+	await _capture("cleanse")
+	if not await _phase(battle, Battle.Phase.COMMAND):
+		return
+	_check(battle.state.active_actor_id == target_id and battle.timeline.elapsed_seconds < 1.0
+		and battle.state.get_actor(target_id).current_hp == target.current_hp, "cleansed ally advances from its existing position and suffers no poison")
+	var acting_time: float = battle.timeline.elapsed_seconds
+	await _seconds(0.1)
+	_check(battle.timeline.elapsed_seconds == acting_time, "command selection pauses the regeneration clock")
+	_key(KEY_UP)
+	_key(KEY_ENTER)
+	if not await _phase(battle, Battle.Phase.ADVANCING):
+		return
+	if not await _phase(battle, Battle.Phase.ACTION_FEEDBACK):
+		return
+	var max_hp: int = int(target.stats["maxHp"])
+	_check(battle.timeline.elapsed_seconds == 1.0 and battle.view.actors[target_id].hp_text.text == "%d/%d" % [max_hp, max_hp]
+		and _floating_text(battle) == "+3" and battle.view.last_feedback[0]["actorId"] == target_id,
+		"clock healing updates the scene HP and shows the actual +3 gain")
+	_check(battle.party_resources.allies.sp == 8 and battle.executed_actions == 2 and battle.executed_follow_ups == 0,
+		"clock healing leaves cast SP, action count and follow-up count alone")
+	await _seconds(0.15)
+	_check(battle.timeline.elapsed_seconds == 1.0 and battle.phase == Battle.Phase.ACTION_FEEDBACK,
+		"healing feedback pauses the battle clock")
+	await _capture("regeneration_tick")
+
+
 func _targets_results() -> void:
 	var heal_snapshot: Dictionary = _active_snapshot("PLAYER_02")
 	_set_actor(heal_snapshot, "PLAYER_01", {"currentHp": 12})
@@ -397,6 +467,7 @@ func _run() -> void:
 	_check("_menus" in completed_sections, "_menus assertions completed")
 	await _effects_and_feedback()
 	_check("_effects_and_feedback" in completed_sections, "_effects_and_feedback assertions completed")
+	await _recovery_presentation()
 	await _targets_results()
 	_check("_targets_results" in completed_sections, "_targets_results assertions completed")
 	if not capture_dir.is_empty():

@@ -1,6 +1,8 @@
 extends SceneTree
 const PartyFixture = preload("res://dev/party_setup_fixture.gd")
 const Battle = preload("res://scenes/battle/battle_scene.gd")
+const RecoveryFixture = preload("res://dev/battle_regeneration_cleanse_fixture.gd")
+const Timeline = preload("res://core/battle/battle_timeline.gd")
 class ControllerFixture extends Battle:
 	func _create_initial_state(context: BattleEntryContext, definitions: DataRegistry) -> Dictionary:
 		return BattleState.from_snapshot(get_meta("snapshot")) if has_meta("snapshot") else super._create_initial_state(context, definitions)
@@ -196,6 +198,177 @@ func _ai_resources() -> void:
 	plan = BattleEnemyAi.choose(state, monster.id, monsters, empty_skills, provider, _definitions, pool, 8.0)
 	_check(plan["ok"] and not plan["hasPlan"] and BattleActionExecutor.execute_wait(state, _definitions)["executed"], "no eligible skill or legal Attack falls back to Wait")
 
+func _regeneration_clock(registry: DataRegistry, effects: Dictionary) -> void:
+	var caster: BattleActor = _actor("Caster")
+	caster.skill_ids.append("S_901")
+	caster.sp_role = "healer"
+	var holder: BattleActor = _actor("Holder", "player", 40)
+	var enemy: BattleActor = _actor("Enemy", "monster")
+	var state: BattleState = _state([caster, holder, enemy])
+	var skill: Dictionary = registry.get_skill("S_901")
+	skill["spReward"] = {"trigger": "on_heal", "amount": 5}
+	var pool: BattlePartyResources = BattlePartyResources.new({"allies": {"starting": 10}})
+	var cast: Dictionary = BattleActionExecutor.execute_skill(state, skill, [holder.id], null, effects, pool)
+	var applied: BattleState = cast["state"]
+	var entry: Dictionary = {"effectId": "regeneration", "sourceActorId": caster.id, "expiresAt": 4.0, "nextTickAt": 1.0}
+	_check(cast["executed"] and applied.get_actor(holder.id).active_effects == [entry]
+		and applied.get_actor(holder.id).current_hp == 40 and cast["events"].is_empty()
+		and cast["partyResources"].allies.sp == 7 and cast["partyResources"].remaining(caster.id, skill["id"], 0.0) == 4.0,
+		"regeneration casts immediately with ordinary cost/cooldown and no healing reward or trigger")
+
+	holder = applied.get_actor(holder.id)
+	holder.skill_ids.append("S_901")
+	var refresh_state: BattleState = applied.update_actor(holder)
+	refresh_state.active_actor_id = holder.id
+	var refreshed: Dictionary = BattleActionExecutor.execute_skill(refresh_state, skill, [holder.id], null, effects, pool, 0.5)
+	var refreshed_state: BattleState = refreshed["state"]
+	_check(refreshed["executed"] and refreshed_state.get_actor(holder.id).active_effects == [
+		{"effectId": "regeneration", "sourceActorId": holder.id, "expiresAt": 4.5, "nextTickAt": 1.5}],
+		"refresh replaces source, expiry and first tick in one instance")
+	var refresh_clock: Timeline = Timeline.new(refreshed_state.actors)
+	refresh_clock.elapsed_seconds = 0.5
+	var early: Dictionary = refresh_clock.advance_battle(0.5, refreshed_state, effects)
+	_check(early["feedbacks"].is_empty() and early["state"].get_actor(holder.id).current_hp == 40, "recast cancels the old tick")
+
+	caster.current_hp = 0.0
+	state = applied.update_actor(caster)
+	var clock: Timeline = Timeline.new(state.actors)
+	for second: int in range(1, 5):
+		var step: Dictionary = clock.advance_battle(1.25, state, effects)
+		state = step["state"]
+		var recovered: BattleActor = state.get_actor(holder.id)
+		_check(step["ok"] and clock.elapsed_seconds == float(second) and recovered.current_hp == 40 + 8 * second
+			and step["feedbacks"] == [{"kind": "heal", "targetActorId": holder.id, "value": 8.0}],
+			"regeneration ticks on schedule after caster defeat at second %d" % second)
+	_check(state.get_actor(holder.id).active_effects.is_empty()
+		and state.messages[-2] == "Holder recovered 8 HP from Regeneration."
+		and state.messages[-1] == "Regeneration expired from Holder.", "tick resolves before its simultaneous expiry")
+
+	holder.current_hp = 100.0
+	state = applied.update_actor(holder)
+	clock = Timeline.new(state.actors)
+	var silent: Dictionary = clock.advance_battle(1.0, state, effects)
+	state = silent["state"]
+	holder = state.get_actor(holder.id)
+	_check(silent["feedbacks"].is_empty() and silent["messages"].is_empty() and holder.active_effects[0]["nextTickAt"] == 2.0,
+		"full HP advances the scheduled cursor silently")
+	holder.current_hp = 97.0
+	var capped: Dictionary = clock.advance_battle(1.0, state.update_actor(holder), effects)
+	_check(capped["state"].get_actor(holder.id).current_hp == 100.0
+		and capped["feedbacks"] == [{"kind": "heal", "targetActorId": holder.id, "value": 3.0}],
+		"periodic feedback reports the capped gain")
+
+	var lesser: Dictionary = effects["regeneration"].duplicate(true)
+	lesser["id"] = "lesser_regeneration"
+	lesser["intervalHeal"] = {"seconds": 0.5, "amount": 2}
+	effects = effects.duplicate()
+	effects[lesser["id"]] = lesser
+	holder = BattleEffects.apply(applied.get_actor(holder.id), lesser, caster.id)["actor"]
+	state = applied.update_actor(holder)
+	clock = Timeline.new(state.actors)
+	var first: Dictionary = clock.advance_battle(1.0, state, effects)
+	var second: Dictionary = clock.advance_battle(1.0, first["state"], effects)
+	_check(first["feedbacks"] == [{"kind": "heal", "targetActorId": holder.id, "value": 2.0}]
+		and second["feedbacks"] == [{"kind": "heal", "targetActorId": holder.id, "value": 8.0},
+			{"kind": "heal", "targetActorId": holder.id, "value": 2.0}], "distinct effects tick independently in instance order")
+
+	holder = _actor("Holder", "player", 3)
+	holder = BattleEffects.apply(holder, effects["ignite"], enemy.id)["actor"]
+	holder = BattleEffects.apply(holder, effects["regeneration"], caster.id)["actor"]
+	enemy.current_hp = 50.0
+	enemy = BattleEffects.apply(enemy, effects["regeneration"], enemy.id)["actor"]
+	state = _state([caster, holder, enemy])
+	clock = Timeline.new(state.actors)
+	var lethal: Dictionary = clock.advance_battle(1.0, state, effects)
+	_check(lethal["state"].get_actor(holder.id).current_hp == 0.0 and lethal["feedbacks"].size() == 2
+		and lethal["feedbacks"][0]["kind"] == "damage" and lethal["feedbacks"][0]["targetActorId"] == holder.id
+		and lethal["feedbacks"][1] == {"kind": "heal", "targetActorId": enemy.id, "value": 8.0},
+		"a lethal earlier tick skips the holder's heal and the next actor still ticks")
+
+
+func _cleanse_casts(registry: DataRegistry, effects: Dictionary) -> void:
+	var caster: BattleActor = _actor("Caster")
+	caster.skill_ids.append_array(["S_902", "S_903"])
+	caster.sp_role = "supporter"
+	var holder: BattleActor = _actor("Holder", "player", 40)
+	for id: String in ["regeneration", "defense_down", "poison", "ignite", "shock", "freeze", "fire_exposure", "protection"]:
+		holder = BattleEffects.apply(holder, effects[id], caster.id)["actor"]
+	holder.element = "fire"
+	holder.element_stacks = 2
+	var state: BattleState = _state([caster, holder, _actor("Defeated", "player", 0), _actor("Enemy", "monster")])
+	var before: Dictionary = state.to_snapshot()
+	var skill: Dictionary = registry.get_skill("S_902")
+	skill["spReward"] = {"trigger": "on_use", "amount": 2}
+	var pool: BattlePartyResources = BattlePartyResources.new({"allies": {"starting": 10}})
+	var options: Dictionary = BattleActionExecutor.availability(state, caster, skill, pool, 0.0, effects)
+	_check(options["ids"] == [caster.id, holder.id], "group cleanse includes clean or stunned allies and excludes the defeated")
+	var output: Dictionary = BattleActionExecutor.execute_skill(state, skill, options["ids"], null, effects, pool)
+	if not output["executed"]:
+		_check(false, "group cleanse executes: " + output["reason"])
+		return
+	var next: BattleState = output["state"]
+	var cleaned: BattleActor = next.get_actor(holder.id)
+	_check(state.to_snapshot() == before and next.formation.slot_id(holder.id) == state.formation.slot_id(holder.id)
+		and cleaned.active_effects == [holder.active_effects[0], holder.active_effects[-1]]
+		and cleaned.element == "fire" and cleaned.element_stacks == 2, "cleanse retains formation, elemental stacks, buff order, cursor and charges")
+	_check(output["events"].is_empty() and output["feedbacks"] == [{"kind": "cleanse", "targetActorId": holder.id}]
+		and output["messages"].has("Caster has no effects to cleanse.")
+		and output["messages"].has("Holder was cleansed of Defense Down, Poison, Ignite, Shock, Freeze, Fire Exposure."),
+		"plain cleanse reports named removals only once for the affected target")
+	var balance: BattlePartyResources = output["partyResources"]
+	_check(balance.allies.sp == 9 and pool.allies.sp == 10 and balance.remaining(caster.id, skill["id"], 0.0) == 4.0
+		and output["hpChanges"].all(func(change: Dictionary) -> bool:
+			return change["outcome"] == "hit" and change["damage"] == 0.0 and change["healed"] == 0.0),
+		"group commits cost, cooldown, supporter and on-use awards once with no HP change")
+	var clock: Timeline = Timeline.new(next.actors)
+	var tick: Dictionary = clock.advance_battle(1.0, next, effects)
+	var playout: Dictionary = tick["state"].start_turn(holder.id, effects)
+	_check(tick["feedbacks"] == [{"kind": "heal", "targetActorId": holder.id, "value": 8.0}]
+		and playout["ok"] and playout["feedbacks"].is_empty()
+		and BattleEffects.derive(cleaned, effects)["stats"]["def"] == holder.stats["def"],
+		"cleansed holder can act with base DEF and no poison or ignite tick")
+
+	var single: Dictionary = registry.get_skill("S_903")
+	var clean_cast: Dictionary = BattleActionExecutor.execute_skill(next, single, [caster.id], null, effects, pool)
+	_check(clean_cast["executed"] and clean_cast["feedbacks"].is_empty() and clean_cast["partyResources"].allies.sp == 8
+		and clean_cast["partyResources"].remaining(caster.id, single["id"], 0.0) == 4.0,
+		"single-target cleanse on a clean actor still commits once")
+
+	var gated: Dictionary = effects.duplicate(true)
+	gated["protection"]["blocks"]["skillKinds"] = ["cleanse"]
+	gated["shock"]["blocks"] = {"kinds": ["element"], "consume": "never", "skillKinds": ["cleanse"]}
+	single.merge({"appliedEffectId": "defense_down", "appliedElement": "fire", "timelineShift": 10}, true)
+	var optional: Dictionary = BattleActionExecutor.execute_skill(state, single, [holder.id], null, gated, pool)
+	var optional_state: BattleState = optional["state"]
+	cleaned = optional_state.get_actor(holder.id)
+	_check(optional["executed"] and cleaned.active_effects == [holder.active_effects[0]] and cleaned.element_stacks == 3
+		and optional["timelineMoves"] == [{"actorId": holder.id, "delta": 10.0}]
+		and optional["feedbacks"].map(func(item: Dictionary) -> String: return item["kind"]) == ["cleanse", "application_blocked", "element"],
+		"removal precedes secondary applications, retained wards still gate and timeline shift resolves")
+
+
+func _cleanse_enemy_ai(registry: DataRegistry, effects: Dictionary) -> void:
+	var ai: Dictionary = BattleEnemyAi.from_registry(registry)
+	var definition: Dictionary = ai["monsters"]["MON_02"]
+	definition["skillIds"].append("S_902")
+	definition["aiPattern"] = [{"action": "skill", "skillId": "S_902", "rate": 100}]
+	var enemy: BattleActor = BattleActorFactory.create_monster(definition, {"id": "Leader"})["actor"]
+	var ally: BattleActor = BattleEffects.apply(_actor("Enemy ally", "monster"), effects["shock"], enemy.id)["actor"]
+	var opponent: BattleActor = BattleEffects.apply(_actor("Player"), effects["poison"], enemy.id)["actor"]
+	var state: BattleState = _state([enemy, ally, opponent])
+	var pool: BattlePartyResources = BattlePartyResources.new({"enemies": {"starting": 9}})
+	var plan: Dictionary = BattleEnemyAi.choose(state, enemy.id, ai["monsters"], ai["skills"], BattleAiRolls.fixed([0.0]), effects, pool)
+	_check(plan["hasPlan"] and plan["skill"]["id"] == "S_902" and plan["targetIds"] == [enemy.id, ally.id],
+		"enemy AI plans group cleanse on its own side")
+	var output: Dictionary = BattleActionExecutor.execute_skill(state, plan["skill"], plan["targetIds"], null, effects, pool)
+	var next: BattleState = output["state"]
+	_check(output["executed"] and next.get_actor(ally.id).active_effects.is_empty()
+		and next.get_actor(opponent.id).active_effects == opponent.active_effects
+		and output["partyResources"].enemies.sp == 5 and output["partyResources"].allies.sp == 0
+		and output["partyResources"].remaining(enemy.id, "S_902", 0.0) == 4.0,
+		"enemy cleanse spends and locks only the enemy cast and preserves opponents' effects")
+
+
 func _key(code: Key, echo: bool = false) -> void:
 	var event: InputEventKey = InputEventKey.new()
 	event.keycode = code
@@ -339,6 +512,14 @@ func _run() -> void:
 	_ai = BattleEnemyAi.from_registry(_registry)
 	_pure()
 	_ai_resources()
+	var recovery: DataRegistry = DataRegistry.new()
+	if recovery.load_from_dataset(RecoveryFixture.dataset(_owned_before)):
+		var effects: Dictionary = BattleEffects.from_registry(recovery)
+		_regeneration_clock(recovery, effects)
+		_cleanse_casts(recovery, effects)
+		_cleanse_enemy_ai(recovery, effects)
+	else:
+		_check(false, "recovery fixture registry: " + str(recovery.get_errors()))
 	await _controller()
 	_check(_registry.get_dataset_snapshot() == _owned_before, "pure/controller fixtures never mutate definitions or JSON")
 	print("Battle effects/AI smoke: %d passed, %d failed" % [_passed, _failed])
