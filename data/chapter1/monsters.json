@@ -1,114 +1,26 @@
 [
   {
     "id": "MON_01",
-    "name": "Slime",
-    "damageProfile": {"resistances": {"fire": "weak"}},
+    "name": "slime",
     "level": 1,
     "stats": {
-      "maxHp": 18,
-      "atk": 5,
-      "def": 2,
-      "cri": 3
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
     },
     "skillIds": [
       "S_00"
     ],
-    "drops": [],
     "aiPattern": [
       {
         "action": "attack",
         "rate": 100
       }
     ],
-    "effectKey": "slime",
-    "battleSpriteKey": "battle_actor_mon_01"
-  },
-  {
-    "id": "MON_02",
-    "name": "Goblin",
-    "level": 2,
-    "stats": {
-      "maxHp": 26,
-      "atk": 8,
-      "def": 3,
-      "cri": 5
-    },
-    "skillIds": [
-      "S_00",
-      "S_01"
-    ],
+    "effectKey": "monster",
+    "battleSpriteKey": "battle_actor_player_01",
     "drops": [],
-    "aiPattern": [
-      {
-        "action": "attack",
-        "rate": 75
-      },
-      {
-        "action": "skill",
-        "skillId": "S_01",
-        "rate": 25
-      }
-    ],
-    "effectKey": "goblin",
-    "battleSpriteKey": "battle_actor_mon_02"
-  },
-  {
-    "id": "MON_03",
-    "name": "Hornet",
-    "damageProfile": {"resistances": {"fire": "resist"}},
-    "level": 2,
-    "stats": {
-      "maxHp": 20,
-      "atk": 7,
-      "def": 2,
-      "cri": 8
-    },
-    "skillIds": [
-      "S_00",
-      "S_03"
-    ],
-    "drops": [],
-    "aiPattern": [
-      {
-        "action": "attack",
-        "rate": 70
-      },
-      {
-        "action": "skill",
-        "skillId": "S_03",
-        "rate": 30
-      }
-    ],
-    "effectKey": "hornet",
-    "battleSpriteKey": "battle_actor_mon_03"
-  },
-  {
-    "id": "BOSS_01",
-    "name": "Goblin King",
-    "level": 4,
-    "stats": {
-      "maxHp": 80,
-      "atk": 13,
-      "def": 6,
-      "cri": 6
-    },
-    "skillIds": [
-      "S_00",
-      "S_01"
-    ],
-    "drops": [],
-    "aiPattern": [
-      {
-        "action": "attack",
-        "rate": 60
-      },
-      {
-        "action": "skill",
-        "skillId": "S_01",
-        "rate": 40
-      }
-    ],
-    "effectKey": "goblin_king",
-    "battleSpriteKey": "battle_actor_boss_01"
+    "speed": 100
   }
 ]

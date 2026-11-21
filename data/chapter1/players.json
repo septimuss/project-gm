@@ -1,61 +1,2240 @@
 [
   {
     "id": "PLAYER_01",
-    "name": "Test Hero",
-    "spRole": "supporter",
+    "name": "PLAYER_01",
+    "spRole": "defender",
     "level": 1,
     "stats": {
-      "maxHp": 36,
-      "atk": 10,
-      "def": 5,
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00"
+    ],
+    "battleSpriteKey": "battle_actor_player_01",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_02",
+    "name": "PLAYER_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00"
+    ],
+    "battleSpriteKey": "battle_actor_soldier_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_03",
+    "name": "ARCHER_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
       "cri": 5
     },
     "skillIds": [
       "S_00",
-      "S_04",      
-      "S_08",
-      "S_09",
-      "S_10",
-      "S_11"
+      "S_01"
     ],
-    "battleSpriteKey": "battle_actor_player_01"
+    "battleSpriteKey": "battle_actor_archer_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
   },
   {
-    "id": "PLAYER_02",
-    "name": "Test Cleric",
-    "spRole": "healer",
-    "level": 1,
-    "stats": {
-      "maxHp": 30,
-      "atk": 7,
-      "def": 4,
-      "cri": 4
-    },
-    "skillIds": [
-      "S_00",
-      "S_02",
-      "S_05",
-      "S_12"
-    ],
-    "battleSpriteKey": "battle_actor_player_02"
-  },
-  {
-    "id": "PLAYER_03",
-    "name": "Test Guard",
+    "id": "PLAYER_04",
+    "name": "ARCHER_02",
     "spRole": "defender",
     "level": 1,
     "stats": {
-      "maxHp": 44,
-      "atk": 8,
-      "def": 8,
-      "cri": 3
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
     },
     "skillIds": [
       "S_00",
-      "S_08",
-      "S_09",
-      "S_10"
+      "S_01"
     ],
-    "battleSpriteKey": "battle_actor_player_03"
+    "battleSpriteKey": "battle_actor_archer_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_05",
+    "name": "BABYDRAGON_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_babydragon_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_06",
+    "name": "BANDIT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_bandit_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_07",
+    "name": "BASILISK_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_basilisk_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_08",
+    "name": "BASILISK_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_basilisk_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_09",
+    "name": "BASILISK_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_basilisk_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_10",
+    "name": "BATTLEMAGE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_battlemage_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_11",
+    "name": "BATTLEMAGE_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_battlemage_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_12",
+    "name": "BONEHOUND_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_bonehound_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_13",
+    "name": "BONEHOUND_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_bonehound_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_14",
+    "name": "CRAB_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_crab_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_15",
+    "name": "CYCLOPS_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_cyclops_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_16",
+    "name": "DEATHKNIGHT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_deathknight_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_17",
+    "name": "DEATHKNIGHT_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_deathknight_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_18",
+    "name": "DEATHKNIGHT_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_deathknight_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_19",
+    "name": "DRACO_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_draco_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_20",
+    "name": "DRAGON_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_dragon_a_2",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_21",
+    "name": "EAGLE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_eagle_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_22",
+    "name": "EAGLE_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_eagle_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_23",
+    "name": "FANATIC_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fanatic_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_24",
+    "name": "FANATIC_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fanatic_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_25",
+    "name": "FIRECHICK_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firechick_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_26",
+    "name": "FIRECHICK_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firechick_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_27",
+    "name": "FIREGOLEM_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firegolem_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_28",
+    "name": "FIREGOLEM_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firegolem_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_29",
+    "name": "FIREIMP_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fireimp_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_30",
+    "name": "FIREIMP_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fireimp_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_31",
+    "name": "FIREMINO_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firemino_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_32",
+    "name": "FIREMINO_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firemino_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_33",
+    "name": "FIREMINO_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firemino_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_34",
+    "name": "FIREMINO_04",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firemino_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_35",
+    "name": "FIRESLIME_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fireslime_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_36",
+    "name": "FIRESLIME_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_fireslime_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_37",
+    "name": "FIRESPIRIT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firespirit_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_38",
+    "name": "FIRESPIRIT_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_firespirit_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_39",
+    "name": "GHOST_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_ghost_a_3",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_40",
+    "name": "GHOUL_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_ghoul_a_2",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_41",
+    "name": "GHOUL_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_ghoul_b_2",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_42",
+    "name": "GIANT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_giant_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_43",
+    "name": "GIANT_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_giant_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_44",
+    "name": "GOBLIN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_goblin_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_45",
+    "name": "GRIFFIN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_griffin_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_46",
+    "name": "GRIFFIN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_griffin_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_47",
+    "name": "HARPY_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_harpy_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_48",
+    "name": "HARPY_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_harpy_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_49",
+    "name": "HARPY_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_harpy_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_50",
+    "name": "HELLHOUND_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_hellhound_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_51",
+    "name": "HELLHOUND_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_hellhound_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_52",
+    "name": "HELLHOUND_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_hellhound_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_53",
+    "name": "HELLHOUND_04",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_hellhound_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_54",
+    "name": "KNIGHT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_knight_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_55",
+    "name": "LANCER_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_lancer_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_56",
+    "name": "LICH_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_lich_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_57",
+    "name": "LIZARDMAN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_lizardman_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_58",
+    "name": "LIZARDMAN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_lizardman_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_59",
+    "name": "MAGE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mage_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_60",
+    "name": "MERMAN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_merman_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_61",
+    "name": "MERMAN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_merman_c_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_62",
+    "name": "MERMAN_03",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_merman_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_63",
+    "name": "MIMIC_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mimic_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_64",
+    "name": "MINO_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mino_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_65",
+    "name": "MINO_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mino_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_66",
+    "name": "MUMMY_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mummy_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_67",
+    "name": "MUMMY_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mummy_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_68",
+    "name": "MUSHROOM_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mushroom_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_69",
+    "name": "MUSHROOM_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_mushroom_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_70",
+    "name": "ORC_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_orc_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_71",
+    "name": "PALADIN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_paladin_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_72",
+    "name": "PEGASUS_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_pegasus_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_73",
+    "name": "PEGASUS_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_pegasus_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_74",
+    "name": "PENGUIN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_penguin_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_75",
+    "name": "PUDDING_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_pudding_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_76",
+    "name": "SALAMANDER_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_salamander_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_77",
+    "name": "SEAHORSE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_seahorse_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_78",
+    "name": "SEASERPENT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_seaserpent_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_79",
+    "name": "SKELETON_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_skeleton_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_80",
+    "name": "SLIME_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_slime_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_81",
+    "name": "SOLDIER_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_soldier_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_82",
+    "name": "SPIDER_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_spider_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_83",
+    "name": "SPIDER_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_spider_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_84",
+    "name": "THIEF_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thief_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_85",
+    "name": "THUNDERBEETLE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderbeetle_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_86",
+    "name": "THUNDERBIRD_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderbird_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_87",
+    "name": "THUNDERBIRD_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderbird_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_88",
+    "name": "THUNDERDRAGON_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderdragon_d_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_89",
+    "name": "THUNDERDRAGON_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderdragon_e_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_90",
+    "name": "THUNDERGOLEM_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thundergolem_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_91",
+    "name": "THUNDERSLIME_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderslime_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_92",
+    "name": "THUNDERSPIRIT_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderspirit_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_93",
+    "name": "THUNDERUNICORN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderunicorn_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_94",
+    "name": "THUNDERUNICORN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderunicorn_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_95",
+    "name": "THUNDERWOLF_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_thunderwolf_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_96",
+    "name": "UNDINE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_undine_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_97",
+    "name": "UNICORN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_unicorn_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_98",
+    "name": "UNICORN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_unicorn_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_99",
+    "name": "WATERELEMENTAL_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_waterelemental_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_100",
+    "name": "WINDEAGLE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windeagle_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_101",
+    "name": "WINDEAGLE_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windeagle_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_102",
+    "name": "WINDELEMENTAL_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windelemental_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_103",
+    "name": "WINDELEMENTAL_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windelemental_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_104",
+    "name": "WINDWOLF_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windwolf_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_105",
+    "name": "WINDWOLF_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_windwolf_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_106",
+    "name": "WOLF_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_wolf_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_107",
+    "name": "WOLF_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_wolf_a_2",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_108",
+    "name": "WOODMAN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_woodman_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_109",
+    "name": "WOODMAN_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_woodman_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_110",
+    "name": "WYVERN_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_wyvern_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_111",
+    "name": "ZOMBIE_01",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_zombie_a_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
+  },
+  {
+    "id": "PLAYER_112",
+    "name": "ZOMBIE_02",
+    "spRole": "defender",
+    "level": 1,
+    "stats": {
+      "maxHp": 200,
+      "atk": 100,
+      "def": 25,
+      "cri": 5
+    },
+    "skillIds": [
+      "S_00",
+      "S_01"
+    ],
+    "battleSpriteKey": "battle_actor_zombie_b_1",
+    "damageProfile": {},
+    "formationPassive": {},
+    "speed": 100
   }
 ]

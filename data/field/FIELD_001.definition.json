@@ -1,68 +1,19 @@
 {
   "id": "FIELD_001",
-  "name": "Test Field 001",
-  "width": 10,
-  "height": 7,
+  "name": "Forest Passage",
+  "width": 5,
+  "height": 3,
   "tileSize": 48,
   "startPanelId": "P_START",
+  "layoutPath": "res://data/field/fields/FIELD_001.layout.json",
   "tileLayers": [
     {
       "id": "ground",
       "tiles": [
         {
           "gridX": 0,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 1,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 2,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 4,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 5,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 6,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 8,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 9,
-          "gridY": 0,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 0,
           "gridY": 1,
-          "tileAssetId": "field_tile_test_grass_02"
+          "tileAssetId": "field_tile_test_grass_01"
         },
         {
           "gridX": 1,
@@ -72,295 +23,29 @@
         {
           "gridX": 2,
           "gridY": 1,
-          "tileAssetId": "field_tile_test_rock_01"
+          "tileAssetId": "field_tile_test_grass_01"
         },
         {
           "gridX": 3,
           "gridY": 1,
-          "tileAssetId": "field_tile_test_grass_01"
+          "tileAssetId": "field_tile_test_road_01"
         },
         {
           "gridX": 4,
           "gridY": 1,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 5,
-          "gridY": 1,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 1,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 1,
           "tileAssetId": "field_tile_test_grass_01"
         },
         {
-          "gridX": 8,
-          "gridY": 1,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 9,
-          "gridY": 1,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 0,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 1,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_rock_01"
+          "gridX": 2,
+          "gridY": 0,
+          "tileAssetId": "field_tile_test_grass_01"
         },
         {
           "gridX": 2,
           "gridY": 2,
           "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 4,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 5,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 8,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 9,
-          "gridY": 2,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 0,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 1,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 2,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 4,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 5,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 8,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 9,
-          "gridY": 3,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 0,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 1,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 2,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 4,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 5,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 8,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 9,
-          "gridY": 4,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 0,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 1,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 2,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 4,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 5,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 8,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 9,
-          "gridY": 5,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 0,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 1,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 2,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 3,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 4,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 5,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_rock_01"
-        },
-        {
-          "gridX": 6,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_grass_01"
-        },
-        {
-          "gridX": 7,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_grass_02"
-        },
-        {
-          "gridX": 8,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_road_01"
-        },
-        {
-          "gridX": 9,
-          "gridY": 6,
-          "tileAssetId": "field_tile_test_rock_01"
         }
       ]
     }
-  ],
-  "layoutPath": "res://data/field/fields/FIELD_001.layout.json"
+  ]
 }

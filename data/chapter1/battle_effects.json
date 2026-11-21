@@ -1,157 +1,523 @@
 [
   {
-    "id": "attack_up",
-    "name": "Attack Up",
-    "description": "Increases effective ATK by 20%.",
-    "category": "buff",
-    "defaultDurationTurns": 3,
-    "stackPolicy": "refresh",
-    "statModifiers": {
-      "atkPercent": 0.2
-    }
-  },
-  {
-    "id": "defense_down",
-    "name": "Defense Down",
-    "description": "Decreases effective DEF by 20%.",
-    "category": "debuff",
-    "defaultDurationTurns": 3,
-    "stackPolicy": "refresh",
-    "statModifiers": {
-      "defPercent": -0.2
-    }
-  },
-  {
-    "id": "poison",
-    "name": "Poison",
-    "description": "Deals 5% of maximum HP as damage at turn start.",
-    "category": "status",
-    "defaultDurationTurns": 3,
-    "stackPolicy": "refresh",
-    "startOfTurn": {
-      "kind": "max_hp_percent_damage",
-      "percent": 0.05
-    }
-  },
-  {
     "id": "ignite",
     "name": "Ignite",
-    "description": "Deals Fire damage each battle second.",
+    "description": "Fire reaction status dealing periodic fire damage.",
     "category": "status",
-    "durationSeconds": 2,
+    "durationSeconds": 4,
     "stackPolicy": "refresh",
     "intervalDamage": {
       "seconds": 1,
-      "base": 5,
+      "base": 6,
       "type": "fire"
     }
   },
   {
     "id": "freeze",
     "name": "Freeze",
-    "description": "Slows timeline speed by 50% and adds 25% incoming physical damage.",
+    "description": "Water reaction status that stuns and slows the target.",
     "category": "status",
-    "durationSeconds": 1,
+    "durationSeconds": 2,
     "stackPolicy": "refresh",
-    "speedPercent": -0.5,
-    "incomingBonus": {
-      "physical": 0.25
-    }
+    "stun": true,
+    "speedPercent": -0.5
   },
   {
     "id": "shock",
     "name": "Shock",
-    "description": "Holds this actor's timeline and adds 20% incoming damage.",
+    "description": "Electric reaction status increasing incoming damage.",
     "category": "status",
-    "durationSeconds": 1,
+    "durationSeconds": 3,
     "stackPolicy": "refresh",
-    "stun": true,
     "incomingBonus": {
       "all": 0.2
     }
   },
   {
-    "id": "evasion",
-    "name": "Evasion",
-    "description": "Blocks one physical skill and matching secondary effects.",
-    "category": "buff",
-    "durationSeconds": 4,
+    "id": "physical_weaken",
+    "name": "Physical Weaken",
+    "description": "Reduces ATK by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
     "stackPolicy": "refresh",
-    "blocks": {
-      "damageTypes": [
-        "physical"
-      ],
-      "kinds": [
-        "damage",
-        "element",
-        "debuff",
-        "secondary"
-      ],
-      "consume": "on_block"
-    },
-    "charges": 1
+    "statModifiers": {
+      "atkPercent": -0.25
+    }
   },
   {
-    "id": "invulnerability",
-    "name": "Invulnerability",
-    "description": "Blocks one matching damage event.",
-    "category": "buff",
-    "durationSeconds": 4,
+    "id": "fire_weaken",
+    "name": "Fire Weaken",
+    "description": "Reduces ATK by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
     "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": -0.25
+    }
+  },
+  {
+    "id": "water_weaken",
+    "name": "Water Weaken",
+    "description": "Reduces ATK by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": -0.25
+    }
+  },
+  {
+    "id": "electric_weaken",
+    "name": "Electric Weaken",
+    "description": "Reduces ATK by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": -0.25
+    }
+  },
+  {
+    "id": "all_weaken",
+    "name": "All-Element Weaken",
+    "description": "Reduces ATK by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": -0.25
+    }
+  },
+  {
+    "id": "physical_res_down",
+    "name": "Physical Exposure",
+    "description": "Lowers physical resistance by 1 tier for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "physical",
+      "steps": -1
+    }
+  },
+  {
+    "id": "fire_res_down",
+    "name": "Fire Exposure",
+    "description": "Lowers fire resistance by 1 tier for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "fire",
+      "steps": -1
+    }
+  },
+  {
+    "id": "water_res_down",
+    "name": "Water Exposure",
+    "description": "Lowers water resistance by 1 tier for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "water",
+      "steps": -1
+    }
+  },
+  {
+    "id": "electric_res_down",
+    "name": "Electric Exposure",
+    "description": "Lowers electric resistance by 1 tier for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "electric",
+      "steps": -1
+    }
+  },
+  {
+    "id": "all_res_down",
+    "name": "All-Resistance Down",
+    "description": "Increases all incoming non-fixed damage by 25% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "incomingBonus": {
+      "all": 0.25
+    }
+  },
+  {
+    "id": "slow",
+    "name": "Slow",
+    "description": "Reduces speed by 30% for 10 seconds.",
+    "category": "debuff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "speedPercent": -0.3
+  },
+  {
+    "id": "stun",
+    "name": "Stun",
+    "description": "Prevents action for 3 seconds.",
+    "category": "status",
+    "durationSeconds": 3,
+    "stackPolicy": "refresh",
+    "stun": true
+  },
+  {
+    "id": "timeline_pushed",
+    "name": "Staggered",
+    "description": "Marker effect for pure timeline push skills.",
+    "category": "debuff",
+    "durationSeconds": 1,
+    "stackPolicy": "refresh"
+  },
+  {
+    "id": "physical_empower",
+    "name": "Physical Empower",
+    "description": "Increases ATK by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.25
+    }
+  },
+  {
+    "id": "fire_empower",
+    "name": "Fire Empower",
+    "description": "Increases ATK by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.25
+    }
+  },
+  {
+    "id": "water_empower",
+    "name": "Water Empower",
+    "description": "Increases ATK by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.25
+    }
+  },
+  {
+    "id": "electric_empower",
+    "name": "Electric Empower",
+    "description": "Increases ATK by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.25
+    }
+  },
+  {
+    "id": "all_empower",
+    "name": "All-Element Empower",
+    "description": "Increases ATK by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "statModifiers": {
+      "atkPercent": 0.25
+    }
+  },
+  {
+    "id": "physical_res_up",
+    "name": "Physical Guard",
+    "description": "Raises physical resistance by 1 tier for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "physical",
+      "steps": 1
+    }
+  },
+  {
+    "id": "fire_res_up",
+    "name": "Fire Guard",
+    "description": "Raises fire resistance by 1 tier for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "fire",
+      "steps": 1
+    }
+  },
+  {
+    "id": "water_res_up",
+    "name": "Water Guard",
+    "description": "Raises water resistance by 1 tier for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "water",
+      "steps": 1
+    }
+  },
+  {
+    "id": "electric_res_up",
+    "name": "Electric Guard",
+    "description": "Raises electric resistance by 1 tier for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "resistanceShift": {
+      "type": "electric",
+      "steps": 1
+    }
+  },
+  {
+    "id": "all_res_up",
+    "name": "All-Resistance Up",
+    "description": "Reduces all incoming non-fixed damage by 25% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "incomingBonus": {
+      "all": -0.25
+    }
+  },
+  {
+    "id": "evade",
+    "name": "Evade",
+    "description": "Blocks the next non-fixed damage hit within 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "extend_charges",
+    "charges": 1,
     "blocks": {
+      "kinds": [
+        "damage"
+      ],
+      "consume": "on_block",
       "damageTypes": [
         "physical",
         "fire",
         "water",
-        "electric",
-        "fixed"
-      ],
+        "electric"
+      ]
+    }
+  },
+  {
+    "id": "invincible",
+    "name": "Invincible",
+    "description": "Blocks all damage for 5 seconds.",
+    "category": "buff",
+    "durationSeconds": 5,
+    "stackPolicy": "refresh",
+    "blocks": {
       "kinds": [
         "damage"
       ],
-      "consume": "on_block"
-    },
-    "charges": 1
+      "consume": "never"
+    }
   },
   {
     "id": "protection",
     "name": "Protection",
-    "description": "Blocks one debuff application.",
+    "description": "Blocks the next debuff, element, or secondary effect within 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "extend_charges",
+    "charges": 1,
+    "blocks": {
+      "kinds": [
+        "debuff",
+        "element",
+        "secondary"
+      ],
+      "consume": "on_block"
+    }
+  },
+  {
+    "id": "haste",
+    "name": "Haste",
+    "description": "Increases speed by 30% for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "refresh",
+    "speedPercent": 0.3
+  },
+  {
+    "id": "timeline_pulled",
+    "name": "Readied",
+    "description": "Marker effect for pure timeline pull skills.",
+    "category": "buff",
+    "durationSeconds": 1,
+    "stackPolicy": "refresh"
+  },
+  {
+    "id": "regeneration",
+    "name": "Regeneration",
+    "description": "Restores up to 8 HP each battle second for 4 seconds.",
     "category": "buff",
     "durationSeconds": 4,
     "stackPolicy": "refresh",
-    "blocks": {
-      "kinds": [
-        "debuff"
-      ],
-      "consume": "on_block"
-    },
-    "charges": 1
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
+    }
   },
   {
-    "id": "fire_ward",
-    "name": "Fire Ward",
-    "description": "Raises Fire resistance one tier for each charged damage use.",
+    "id": "regen_physical_res_up",
+    "name": "Fortified Regeneration",
+    "description": "Restores 8 HP/s and raises physical resistance by 1 tier for 6 seconds.",
     "category": "buff",
     "durationSeconds": 6,
-    "stackPolicy": "extend_charges",
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
+    },
+    "resistanceShift": {
+      "type": "physical",
+      "steps": 1
+    }
+  },
+  {
+    "id": "regen_fire_res_up",
+    "name": "Fire Mantle",
+    "description": "Restores 8 HP/s and raises fire resistance by 1 tier for 6 seconds.",
+    "category": "buff",
+    "durationSeconds": 6,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
+    },
     "resistanceShift": {
       "type": "fire",
       "steps": 1
-    },
-    "charges": 1
+    }
   },
   {
-    "id": "fire_exposure",
-    "name": "Fire Exposure",
-    "description": "Lowers Fire resistance one tier for each charged damage use.",
-    "category": "debuff",
+    "id": "regen_water_res_up",
+    "name": "Tidecloak",
+    "description": "Restores 8 HP/s and raises water resistance by 1 tier for 6 seconds.",
+    "category": "buff",
     "durationSeconds": 6,
-    "stackPolicy": "extend_charges",
-    "resistanceShift": {
-      "type": "fire",
-      "steps": -1
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
     },
-    "charges": 1
+    "resistanceShift": {
+      "type": "water",
+      "steps": 1
+    }
+  },
+  {
+    "id": "regen_electric_res_up",
+    "name": "Stormskin",
+    "description": "Restores 8 HP/s and raises electric resistance by 1 tier for 6 seconds.",
+    "category": "buff",
+    "durationSeconds": 6,
+    "stackPolicy": "refresh",
+    "charges": 1,
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
+    },
+    "resistanceShift": {
+      "type": "electric",
+      "steps": 1
+    }
+  },
+  {
+    "id": "haste_evade",
+    "name": "Windstep",
+    "description": "Increases speed by 30% and blocks the next non-fixed hit for 10 seconds.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "extend_charges",
+    "charges": 1,
+    "speedPercent": 0.3,
+    "blocks": {
+      "kinds": [
+        "damage"
+      ],
+      "consume": "on_block",
+      "damageTypes": [
+        "physical",
+        "fire",
+        "water",
+        "electric"
+      ]
+    }
+  },
+  {
+    "id": "haste_invincible",
+    "name": "Flash Guard",
+    "description": "Increases speed by 30% and blocks all damage for 5 seconds.",
+    "category": "buff",
+    "durationSeconds": 5,
+    "stackPolicy": "refresh",
+    "speedPercent": 0.3,
+    "blocks": {
+      "kinds": [
+        "damage"
+      ],
+      "consume": "never"
+    }
+  },
+  {
+    "id": "haste_protection",
+    "name": "Swift Ward",
+    "description": "Increases speed by 30% and blocks the next debuff, element, or secondary effect.",
+    "category": "buff",
+    "durationSeconds": 10,
+    "stackPolicy": "extend_charges",
+    "charges": 1,
+    "speedPercent": 0.3,
+    "blocks": {
+      "kinds": [
+        "debuff",
+        "element",
+        "secondary"
+      ],
+      "consume": "on_block"
+    }
+  },
+  {
+    "id": "regen_protection",
+    "name": "Sanctified Protection",
+    "description": "Restores 8 HP/s for 4 seconds and blocks the next debuff, element, or secondary effect.",
+    "category": "buff",
+    "durationSeconds": 4,
+    "stackPolicy": "extend_charges",
+    "charges": 1,
+    "intervalHeal": {
+      "seconds": 1,
+      "amount": 8
+    },
+    "blocks": {
+      "kinds": [
+        "debuff",
+        "element",
+        "secondary"
+      ],
+      "consume": "on_block"
+    }
   }
 ]
